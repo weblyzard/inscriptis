@@ -29,6 +29,7 @@ def table_start_handler(state: HtmlDocumentState, _: dict) -> None:
         Table(
             left_margin_len=state.tags[-1].canvas.left_margin,
             cell_separator=state.config.table_cell_separator,
+            max_output_size=state.config.max_table_output_size,
         ),
     )
 

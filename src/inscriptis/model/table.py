@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from inscriptis.annotation import Annotation, horizontal_shift
 from inscriptis.model.canvas import Canvas
+from inscriptis.model.config import DEFAULT_MAX_TABLE_OUTPUT_SIZE
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -22,6 +23,10 @@ class FrozenError(TypeError):
 
 class BlocksNotNormalizedError(RuntimeError):
     """Raised when an operation requires normalized blocks."""
+
+
+class TableOutputLimitError(ValueError):
+    """Raised when rendering a table would exceed its configured output limit."""
 
 
 class TableCell(Canvas):
@@ -392,12 +397,18 @@ class Table:
 
     """
 
-    __slots__ = ("cell_separator", "left_margin_len", "rows")
+    __slots__ = ("cell_separator", "left_margin_len", "max_output_size", "rows")
 
-    def __init__(self, left_margin_len: int, cell_separator: str):
+    def __init__(
+        self,
+        left_margin_len: int,
+        cell_separator: str,
+        max_output_size: int = DEFAULT_MAX_TABLE_OUTPUT_SIZE,
+    ):
         self.rows = []
         self.left_margin_len = left_margin_len
         self.cell_separator = cell_separator
+        self.max_output_size = max_output_size
 
     def add_row(self):
         """Add an empty :class:`TableRow` to the table."""
@@ -442,6 +453,19 @@ class Table:
 
         self._set_row_height()
         self._set_column_width()
+
+        output_size = len(self.rows)
+        for row in self.rows:
+            row_height = max((cell.height for cell in row.columns), default=0)
+            output_size += row.width * row_height + max(0, row_height - 1)
+
+        if output_size > self.max_output_size:
+            msg = (
+                f"Table rendering would produce {output_size} characters, exceeding the configured "
+                f"max_table_output_size of {self.max_output_size}."
+            )
+            raise TableOutputLimitError(msg)
+
         return "\n".join(row.get_text() for row in self.rows) + "\n"
 
     def get_annotations(self, idx: int, left_margin_len: int) -> list[Annotation]:
