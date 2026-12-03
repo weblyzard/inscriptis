@@ -1,6 +1,7 @@
 """HTML Annotation Processor."""
 
 from collections import defaultdict
+from html import escape
 from itertools import cycle
 from typing import Any
 
@@ -22,6 +23,7 @@ class HtmlExtractor(AnnotationProcessor):
         tag_dict = defaultdict(list)
 
         for start, end, label in reversed(annotated_text["label"]):
+            # Labels are from the application configuration, not untrusted content.
             tag_dict[start].append(f'<span class="{label}-label">{label}</span><span class="{label}">')
             tag_dict[end].insert(0, "</span>")
 
@@ -34,10 +36,10 @@ class HtmlExtractor(AnnotationProcessor):
         text = annotated_text["text"]
         current_idx = 0
         for idx, tags in sorted(tag_dict.items()):
-            tagged_content.append(text[current_idx:idx].replace("\n", "</pre>\n<pre>"))
+            tagged_content.append(escape(text[current_idx:idx]).replace("\n", "</pre>\n<pre>"))
             current_idx = idx
             tagged_content.extend(tags)
-        tagged_content.append(text[current_idx:].replace("\n", "</pre>\n<pre>"))
+        tagged_content.append(escape(text[current_idx:]).replace("\n", "</pre>\n<pre>"))
         return "".join(tagged_content) + "</pre></body></html>"
 
     @staticmethod
