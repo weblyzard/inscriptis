@@ -23,7 +23,7 @@ class HtmlExtractor(AnnotationProcessor):
         tag_dict = defaultdict(list)
 
         for start, end, label in reversed(annotated_text["label"]):
-            # Labels are from the application configuration, not untrusted content.
+            # Labels are obtained from the user provided annotation rules.
             tag_dict[start].append(f'<span class="{label}-label">{label}</span><span class="{label}">')
             tag_dict[end].insert(0, "</span>")
 
