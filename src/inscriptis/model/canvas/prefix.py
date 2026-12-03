@@ -56,7 +56,7 @@ class Prefix:
 
     @property
     def rendered_padding(self) -> int:
-        """Return the indentation actually rendered, capped at 256 characters."""
+        """Return the indentation actually rendered, capped at MAX_RENDERED_PADDING characters."""
         return min(self.current_padding, MAX_RENDERED_PADDING)
 
     @property
