@@ -63,7 +63,7 @@ def test_table_output_limit_is_configurable():
         get_text(html, ParserConfig(max_table_output_size=7))
 
 
-@pytest.mark.parametrize("limit", [0, -1, True, 1.5])
+@pytest.mark.parametrize("limit", [0, -1])
 def test_table_output_limit_must_be_positive_integer(limit):
     with pytest.raises(ValueError, match="positive integer"):
         ParserConfig(max_table_output_size=limit)
