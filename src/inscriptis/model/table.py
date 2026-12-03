@@ -426,7 +426,9 @@ class Table:
 
     def _set_row_height(self) -> int:
         """Set the cell height for all :class:`TableCell`s in the table.
-        Returns: the total table height."""
+
+        Returns: the total table height.
+        """
         total_table_height = 0
         for row in self.rows:
             max_row_height = max((cell.normalize_blocks() for cell in row.columns), default=0)
@@ -440,6 +442,7 @@ class Table:
 
         Returns:
             The total table width.
+
         """
         # Compute the width of each column in a single pass over the cells that
         # actually exist, then assign it. Iterating ``max_columns`` times over
