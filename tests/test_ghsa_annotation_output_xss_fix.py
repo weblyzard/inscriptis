@@ -9,7 +9,6 @@ are properly escaped when generating HTML and XML output.
 Security issue: https://github.com/weblyzard/inscriptis/security/advisories/GHSA-p3pp-6p82-qc22
 """
 
-
 from inscriptis import get_annotated_text
 from inscriptis.annotation.output.html import HtmlExtractor
 from inscriptis.annotation.output.xml import XmlExtractor

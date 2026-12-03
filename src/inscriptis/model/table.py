@@ -424,41 +424,50 @@ class Table:
             self.add_row()
         self.rows[-1].columns.append(table_cell)
 
-    def _set_row_height(self):
-        """Set the cell height for all :class:`TableCell`s in the table."""
+    def _set_row_height(self) -> int:
+        """Set the cell height for all :class:`TableCell`s in the table.
+        Returns: the total table height."""
+        total_table_height = 0
         for row in self.rows:
-            max_row_height = max(cell.normalize_blocks() for cell in row.columns) if row.columns else 0
+            max_row_height = max((cell.normalize_blocks() for cell in row.columns), default=0)
             for cell in row.columns:
                 cell.height = max_row_height
+            total_table_height += max_row_height
+        return total_table_height
 
-    def _set_column_width(self):
-        """Set the column width for all :class:`TableCell`s in the table."""
+    def _set_column_width(self) -> int:
+        """Set the column width for all :class:`TableCell`s in the table.
+
+        Returns:
+            The total table width.
+        """
         # Compute the width of each column in a single pass over the cells that
         # actually exist, then assign it. Iterating ``max_columns`` times over
         # all rows instead is O(columns x rows), which is quadratic for a ragged
         # table (one wide row plus many short rows).
-        column_width: dict[int, int] = {}
+        column_width: list[int] = []
         for row in self.rows:
             for column_idx, cell in enumerate(row.columns):
-                column_width[column_idx] = max(column_width.get(column_idx, 0), cell.width)
+                if column_idx == len(column_width):
+                    column_width.append(cell.width)
+                elif column_width[column_idx] < cell.width:
+                    column_width[column_idx] = cell.width
 
         for row in self.rows:
             for column_idx, cell in enumerate(row.columns):
                 cell.width = column_width[column_idx]
+
+        return sum(column_width) + max(0, len(column_width) - 1) * len(self.cell_separator)
 
     def get_text(self) -> str:
         """Return and render the text of the given table."""
         if not self.rows:
             return "\n"
 
-        self._set_row_height()
-        self._set_column_width()
+        total_table_height = self._set_row_height()
+        total_table_width = self._set_column_width()
 
-        output_size = len(self.rows)
-        for row in self.rows:
-            row_height = max((cell.height for cell in row.columns), default=0)
-            output_size += row.width * row_height + max(0, row_height - 1)
-
+        output_size = total_table_width * total_table_height + len(self.rows)
         if output_size > self.max_output_size:
             msg = (
                 f"Table rendering would produce {output_size} characters, exceeding the configured "
