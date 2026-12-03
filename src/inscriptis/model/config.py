@@ -101,11 +101,7 @@ class ParserConfig:
         self.css = css or CSS_PROFILES[DEFAULT_CSS_PROFILE_NAME]
         self.attribute_handler = Attribute()
         self.table_cell_separator = table_cell_separator
-        if (
-            not isinstance(max_table_output_size, int)
-            or isinstance(max_table_output_size, bool)
-            or max_table_output_size < 1
-        ):
+        if max_table_output_size < 1:
             msg = "max_table_output_size must be a positive integer."
             raise ValueError(msg)
         self.max_table_output_size = max_table_output_size
