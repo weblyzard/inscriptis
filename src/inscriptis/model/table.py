@@ -462,7 +462,8 @@ class Table:
         if output_size > self.max_output_size:
             msg = (
                 f"Table rendering would produce {output_size} characters, exceeding the configured "
-                f"max_table_output_size of {self.max_output_size}."
+                f"max_table_output_size of {self.max_output_size}. "
+                f"Increase max_table_output size in ParserConfig to render this table."
             )
             raise TableOutputLimitError(msg)
 
