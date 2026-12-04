@@ -12,8 +12,6 @@ from inscriptis.model.canvas import Canvas
 from inscriptis.model.config import DEFAULT_MAX_TABLE_OUTPUT_SIZE
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     from inscriptis.html_properties import HorizontalAlignment, VerticalAlignment
 
 
@@ -81,7 +79,7 @@ class TableCell(Canvas):
         self._valign = valign
 
         # table content (might be smaller than the requested table width and height)
-        self._content_blocks: Sequence[str] = []
+        self._content_blocks: list[str] | tuple[str, ...] = []
 
         # table width and height (might be larger than the content's actual width and height)
         self._height: int = 0
@@ -122,7 +120,7 @@ class TableCell(Canvas):
         return max(len(line) for line in self._content_blocks)
 
     @property
-    def blocks(self) -> Sequence[str]:
+    def blocks(self) -> list[str] | tuple[str, ...]:
         """Return the cell's blocks.
 
         Returns the normalized content blocks when no padding is required;
@@ -138,7 +136,7 @@ class TableCell(Canvas):
         return self._content_blocks
 
     @blocks.setter
-    def blocks(self, blocks: Sequence[str]):
+    def blocks(self, blocks: list[str] | tuple[str, ...]):
         """Set the cell's content blocks.
 
         Args:
