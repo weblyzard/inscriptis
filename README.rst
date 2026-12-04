@@ -26,6 +26,10 @@ inscriptis -- HTML to text conversion library, command line client and Web servi
    :target: https://pepy.tech/project/inscriptis
    :alt: PyPI downloads
 
+.. image:: https://img.shields.io/badge/ghcr.io-inscriptis-blue?logo=docker&logoColor=white
+   :target: https://github.com/weblyzard/inscriptis/pkgs/container/inscriptis
+   :alt: Docker container on GitHub Container Registry
+
 .. image:: https://joss.theoj.org/papers/10.21105/joss.03557/status.svg
    :target: https://doi.org/10.21105/joss.03557
 
@@ -90,10 +94,7 @@ At the command line::
 
     $ pip install inscriptis
 
-Or, if you don't have pip installed::
-
-    $ easy_install inscriptis
-
+Or run the Web service directly via Docker using the `ghcr.io/weblyzard/inscriptis <https://github.com/weblyzard/inscriptis/pkgs/container/inscriptis>`_ container image (see `Run the Web Service with Docker <#run-the-web-service-with-docker>`_).
 
 Python library
 ==============
@@ -325,14 +326,13 @@ Start the Inscriptis Web service with the following command::
 
   $ uvicorn inscriptis.service.web:app --port 5000 --host 127.0.0.1
 
-
 Run the Web Service with Docker
 -------------------------------
 
-The docker definition can be found `here <https://github.com/weblyzard/inscriptis/pkgs/container/inscriptis>`_::
-  
+Pre-built container images are published on the `GitHub Container Registry <https://github.com/weblyzard/inscriptis/pkgs/container/inscriptis>`_ (built from the repository's `Dockerfile <https://github.com/weblyzard/inscriptis/blob/master/Dockerfile>`_)::
+
   $ docker pull ghcr.io/weblyzard/inscriptis:latest
-  $ docker run -n inscriptis ghcr.io/weblyzard/inscriptis:latest
+  $ docker run --name inscriptis -p 5000:5000 ghcr.io/weblyzard/inscriptis:latest
 
 Run as Kubernetes Deployment
 --------------------------------------
