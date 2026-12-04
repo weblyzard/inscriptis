@@ -3,6 +3,7 @@ name = "inscriptis"
 version = "2.8.0"
 description = "inscriptis - HTML to text converter."
 license = "Apache-2.0"
+license-files = ["LICENSE"]
 readme = "README.rst"
 requires-python = ">=3.11"
 
@@ -30,13 +31,15 @@ classifiers = [
 
 dependencies = [
   "requests>=2.32.3,<3.0.0",
-  "lxml>=5.4.0,<6.2.0",
+  "lxml>=5.4.0,<7.0.0",
 ]
 
 [project.urls]
 Homepage = "https://github.com/weblyzard/inscriptis"
 Repository = "https://github.com/weblyzard/inscriptis"
 Documentation = "https://inscriptis.readthedocs.io/en/latest/"
+Changelog = "https://github.com/weblyzard/inscriptis/releases"
+Issues = "https://github.com/weblyzard/inscriptis/issues"
 
 [project.scripts]
 inscript = "inscriptis.cli.inscript:cli"
@@ -50,21 +53,21 @@ web-service = [
 
 [dependency-groups]
 dev = [
+    "inscriptis[web-service]",
     "pytest>=9.2.0",
-    "fastapi>=0.118.0,<1.0.0",
     "ruff>=0.17.6",
     "httpx2>=2.17.0",
-    "uvicorn>=0.38.0",
     "ty>=1.0.0",
     "pytest-cov>=7.1.0",
     "safety>=3.8.1",
+    "types-lxml>=2026.2.16",   # required for ty type checking
 ]
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[tool.hatch.build]
-sources = ["src"]
+[tool.hatch.build.targets.wheel]
+packages = ["src/inscriptis"]
 
 # code formatting with ruff
 [tool.ruff]
@@ -93,14 +96,13 @@ select = [
     "PLW",    # pylint equivalents
     "PTH",    # flake8-use-pathlib - prefer pathlib over os.path
     "PYI",    # flake8-pyi
-    "Q",      # flake8-quotes
     "N",      # flake8-naming
     "SIM",    # flake8-simplify
     "I",      # isort
     "RET",    # flake8-return
-    "RSE", "SLOT", "TID", "TC", "C90", "PERF", "E", "W", 
+    "RSE", "SLOT", "TID", "C90", "PERF", "E", "W", 
     "FURB", "RUF", "TRY", "YTT",
-    "TCH",    # flake8-type-checking - optimize type checking imports
+    "TC",     # flake8-type-checking - optimize type checking imports
     "S",      # flake8-bandit (security) — replaces dlint/bandit
     "UP",     # pyupgrade
 ]
@@ -109,9 +111,10 @@ ignore = [
     "D102",   # missing docstring in public method
     "D105",   # missing docstring in magic method
     "D107",   # missing docstring in __init__
-    "D203",   # incorrect-blank-line-before-class
-    "D213",   # multi-line-summary-second-line
 ]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = [
@@ -134,8 +137,6 @@ exclude = ["benchmarking", "tests"]
 root = ["./src"]
 
 [tool.ty.rules]
-missing-attribute = "ignore"
-import-not-found = "ignore"
 missing-union-attribute = "ignore"
 
 [tool.pytest.ini_options]
