@@ -650,7 +650,7 @@ The following code mitigates this problem on Unix systems by manually forcing lx
 Resource consumption limits
 ---------------------------
 
-Inscriptis limits some forms of output amplification when rendering HTML:
+Inscriptis now limits some forms of output amplification when rendering HTML:
 
 * **Table output:** By default, each table is limited to an estimated 1,000,000
   characters. The estimate uses the full table width and height, so it can exceed
