@@ -9,10 +9,9 @@ from typing import TYPE_CHECKING
 
 from inscriptis.annotation import Annotation, horizontal_shift
 from inscriptis.model.canvas import Canvas
+from inscriptis.model.config import DEFAULT_MAX_TABLE_OUTPUT_SIZE
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     from inscriptis.html_properties import HorizontalAlignment, VerticalAlignment
 
 
@@ -22,6 +21,10 @@ class FrozenError(TypeError):
 
 class BlocksNotNormalizedError(RuntimeError):
     """Raised when an operation requires normalized blocks."""
+
+
+class TableOutputLimitError(ValueError):
+    """Raised when rendering a table would exceed its configured output limit."""
 
 
 class TableCell(Canvas):
@@ -76,7 +79,7 @@ class TableCell(Canvas):
         self._valign = valign
 
         # table content (might be smaller than the requested table width and height)
-        self._content_blocks: Sequence[str] = []
+        self._content_blocks: list[str] | tuple[str, ...] = []
 
         # table width and height (might be larger than the content's actual width and height)
         self._height: int = 0
@@ -117,7 +120,7 @@ class TableCell(Canvas):
         return max(len(line) for line in self._content_blocks)
 
     @property
-    def blocks(self) -> Sequence[str]:
+    def blocks(self) -> list[str] | tuple[str, ...]:
         """Return the cell's blocks.
 
         Returns the normalized content blocks when no padding is required;
@@ -133,7 +136,7 @@ class TableCell(Canvas):
         return self._content_blocks
 
     @blocks.setter
-    def blocks(self, blocks: Sequence[str]):
+    def blocks(self, blocks: list[str] | tuple[str, ...]):
         """Set the cell's content blocks.
 
         Args:
@@ -392,12 +395,18 @@ class Table:
 
     """
 
-    __slots__ = ("cell_separator", "left_margin_len", "rows")
+    __slots__ = ("cell_separator", "left_margin_len", "max_output_size", "rows")
 
-    def __init__(self, left_margin_len: int, cell_separator: str):
+    def __init__(
+        self,
+        left_margin_len: int,
+        cell_separator: str,
+        max_output_size: int = DEFAULT_MAX_TABLE_OUTPUT_SIZE,
+    ):
         self.rows = []
         self.left_margin_len = left_margin_len
         self.cell_separator = cell_separator
+        self.max_output_size = max_output_size
 
     def add_row(self):
         """Add an empty :class:`TableRow` to the table."""
@@ -413,34 +422,61 @@ class Table:
             self.add_row()
         self.rows[-1].columns.append(table_cell)
 
-    def _set_row_height(self):
-        """Set the cell height for all :class:`TableCell`s in the table."""
+    def _set_row_height(self) -> int:
+        """Set the cell height for all :class:`TableCell`s in the table.
+
+        Returns: the total table height.
+        """
+        total_table_height = 0
         for row in self.rows:
-            max_row_height = max(cell.normalize_blocks() for cell in row.columns) if row.columns else 0
+            max_row_height = max((cell.normalize_blocks() for cell in row.columns), default=0)
             for cell in row.columns:
                 cell.height = max_row_height
+            total_table_height += max_row_height
+        return total_table_height
 
-    def _set_column_width(self):
-        """Set the column width for all :class:`TableCell`s in the table."""
-        # determine maximum number of columns
-        max_columns = max(len(row.columns) for row in self.rows)
+    def _set_column_width(self) -> int:
+        """Set the column width for all :class:`TableCell`s in the table.
 
-        for cur_column_idx in range(max_columns):
-            # determine the required column width for the current column
-            max_column_width = max(row.columns[cur_column_idx].width for row in self.rows if len(row) > cur_column_idx)
+        Returns:
+            The total table width.
 
-            # set column width for all TableCells in the current column
-            for row in self.rows:
-                if len(row) > cur_column_idx:
-                    row.columns[cur_column_idx].width = max_column_width
+        """
+        # Compute the width of each column in a single pass over the cells that
+        # actually exist, then assign it. Iterating ``max_columns`` times over
+        # all rows instead is O(columns x rows), which is quadratic for a ragged
+        # table (one wide row plus many short rows).
+        column_width: list[int] = []
+        for row in self.rows:
+            for column_idx, cell in enumerate(row.columns):
+                if column_idx == len(column_width):
+                    column_width.append(cell.width)
+                elif column_width[column_idx] < cell.width:
+                    column_width[column_idx] = cell.width
+
+        for row in self.rows:
+            for column_idx, cell in enumerate(row.columns):
+                cell.width = column_width[column_idx]
+
+        return sum(column_width) + max(0, len(column_width) - 1) * len(self.cell_separator)
 
     def get_text(self) -> str:
         """Return and render the text of the given table."""
         if not self.rows:
             return "\n"
 
-        self._set_row_height()
-        self._set_column_width()
+        total_table_height = self._set_row_height()
+        total_table_width = self._set_column_width()
+
+        output_size = total_table_width * total_table_height + len(self.rows)
+        if output_size > self.max_output_size:
+            msg = (
+                f"Table rendering would produce {output_size} characters, exceeding the configured "
+                f"max_table_output_size of {self.max_output_size}. "
+                f"Increase max_table_output size in ParserConfig to render this table."
+            )
+            raise TableOutputLimitError(msg)
+
         return "\n".join(row.get_text() for row in self.rows) + "\n"
 
     def get_annotations(self, idx: int, left_margin_len: int) -> list[Annotation]:

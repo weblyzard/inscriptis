@@ -10,6 +10,8 @@ from unittest.mock import Mock, call, mock_open, patch
 import pytest
 
 from inscriptis.cli.inscript import cli
+from inscriptis.model.config import DEFAULT_MAX_TABLE_OUTPUT_SIZE
+from inscriptis.model.table import TableOutputLimitError
 
 INPUT_DATA = """<html><body>Hello <b>World</b>!</body></html>"""
 
@@ -104,6 +106,46 @@ def test_cli_annotations(monkeypatch, capsys):
     assert captured["text"].strip() == "Hello World!"
     assert captured["label"] == [[6, 11, "emphasis"]]
     assert captured["surface"] == [["emphasis", "World"]]
+
+
+@pytest.mark.parametrize("annotated", [False, True])
+def test_cli_table_output_limit(monkeypatch, capsys, annotated):
+    args = ["inscript", "--max-table-output-size", "8"]
+    if annotated:
+        annotation_rule_path = Path(__file__).parent / "data" / "annotation-profile-unittest.json"
+        args.extend(["--annotation-rules", str(annotation_rule_path), "--postprocessor", "surface"])
+    monkeypatch.setattr("sys.argv", args)
+    monkeypatch.setattr("sys.stdin", StringIO("<table><tr><td>content</td></tr></table>"))
+    cli()
+
+    output = capsys.readouterr().out
+    assert (loads(output)["text"] if annotated else output).strip() == "content"
+
+    args[2] = "7"
+    monkeypatch.setattr("sys.stdin", StringIO("<table><tr><td>content</td></tr></table>"))
+    with pytest.raises(TableOutputLimitError):
+        cli()
+
+
+def test_cli_table_output_limit_default(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["inscript"])
+    monkeypatch.setattr("sys.stdin", StringIO(INPUT_DATA))
+    with patch("inscriptis.cli.inscript.get_text", return_value="") as get_text:
+        cli()
+    assert get_text.call_args.args[1].max_table_output_size == DEFAULT_MAX_TABLE_OUTPUT_SIZE
+
+
+@pytest.mark.parametrize(
+    ("limit", "error"), [("0", "positive integer"), ("-1", "positive integer"), ("invalid", "int")]
+)
+def test_cli_table_output_limit_invalid(monkeypatch, capsys, limit, error):
+    monkeypatch.setattr("sys.argv", ["inscript", "--max-table-output-size", limit])
+    with pytest.raises(SystemExit) as exit_info:
+        cli()
+    assert exit_info.value.code == 2
+    stderr = capsys.readouterr().err
+    assert "--max-table-output-size" in stderr
+    assert error in stderr
 
 
 def test_help(monkeypatch, capsys):

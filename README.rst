@@ -124,7 +124,8 @@ Command line parameters
 The inscript command line client supports the following parameters::
 
     usage: inscript [-h] [-o OUTPUT] [-e ENCODING] [-i] [-d] [-l] [-a] [-r ANNOTATION_RULES] [-p POSTPROCESSOR] [--indentation INDENTATION]
-                       [--table-cell-separator TABLE_CELL_SEPARATOR] [-v]
+                       [--table-cell-separator TABLE_CELL_SEPARATOR]
+                       [--max-table-output-size MAX_TABLE_OUTPUT_SIZE] [-v]
                        [input]
 
     Convert the given HTML document to text.
@@ -154,6 +155,8 @@ The inscript command line client supports the following parameters::
                             How to handle indentation (extended or strict; default: extended).
       --table-cell-separator TABLE_CELL_SEPARATOR
                             Separator to use between table cells (default: three spaces).
+      --max-table-output-size MAX_TABLE_OUTPUT_SIZE
+                            Maximum characters rendered per table (positive integer; default: 1000000).
       --user-agent USER_AGENT
                             User agent string (default: Inscriptis/{version}
                             (+https://inscriptis.readthedocs.io/)).
@@ -174,6 +177,10 @@ convert the file to text and save the output to fhgr.txt::
 convert the file using strict indentation (i.e., minimize indentation and extra spaces) and save the output to fhgr-layout-optimized.txt::
 
   $ inscript --indentation strict fhgr.html -o fhgr-layout-optimized.txt
+
+set the maximum rendered size for each table (exceeding the limit raises an error)::
+
+  $ inscript --max-table-output-size 2000000 fhgr.html
    
 convert HTML provided via stdin and save the output to output.txt::
 
@@ -638,6 +645,41 @@ The following code mitigates this problem on Unix systems by manually forcing lx
    def trim_memory() -> int:
       libc = ctypes.CDLL("libc.so.6")
       return libc.malloc_trim(0)
+
+
+Resource consumption limits
+---------------------------
+
+Inscriptis now limits some forms of output amplification when rendering HTML:
+
+* **Table output:** By default, each table is limited to an estimated 1,000,000
+  characters. The estimate uses the full table width and height, so it can exceed
+  the actual output size for ragged tables.
+  If the estimate exceeds the limit, rendering raises
+  ``inscriptis.model.table.TableOutputLimitError`` instead of truncating the
+  table. The limit applies separately to each table, including nested tables.
+* **Indentation:** Horizontal padding in each rendered block prefix is capped
+  at 256 characters, including accumulated padding from nested elements.
+* **CSS lengths:** Parsed CSS length specifications longer than 150 characters
+  are treated as zero. Supported lengths are converted to em units and capped
+  at 100,000 em.
+
+The table limit can be changed in the Python library::
+
+   from inscriptis import get_text
+   from inscriptis.model.config import ParserConfig
+
+   config = ParserConfig(max_table_output_size=2_000_000)
+   text = get_text(html, config)
+
+The command line client accepts the same setting through
+``--max-table-output-size 2000000``. Increasing the limit can increase memory
+and CPU consumption. The indentation and CSS length limits are not configurable
+through ``ParserConfig`` or the command line.
+
+These safeguards do not impose a global limit on input size, total output size,
+memory, or processing time. Applications handling untrusted HTML should also
+apply appropriate resource limits.
 
 
 

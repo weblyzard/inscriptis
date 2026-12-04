@@ -11,7 +11,7 @@ import requests
 from inscriptis import get_annotated_text, get_text
 from inscriptis.css_profiles import CSS_PROFILES
 from inscriptis.metadata import __copyright__, __license__, __version__
-from inscriptis.model.config import ParserConfig
+from inscriptis.model.config import DEFAULT_MAX_TABLE_OUTPUT_SIZE, ParserConfig
 
 DEFAULT_ENCODING = "utf8"
 DEFAULT_TIMEOUT = 5  # default timeout in seconds
@@ -106,6 +106,12 @@ def parse_command_line() -> argparse.Namespace:
         help="Separator to use between table cells (default: three spaces).",
     )
     parser.add_argument(
+        "--max-table-output-size",
+        type=int,
+        default=DEFAULT_MAX_TABLE_OUTPUT_SIZE,
+        help=f"Maximum characters rendered per table (positive integer; default: {DEFAULT_MAX_TABLE_OUTPUT_SIZE}).",
+    )
+    parser.add_argument(
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT,
@@ -126,6 +132,8 @@ def parse_command_line() -> argparse.Namespace:
 
     # parse command line arguments
     args = parser.parse_args()
+    if args.max_table_output_size < 1:
+        parser.error("--max-table-output-size must be a positive integer")
     if args.version:
         print(f"Inscript HTML to text conversion (based on the inscriptis library version {__version__})")
         print("Copyright (C)", __copyright__)
@@ -188,6 +196,7 @@ def cli() -> None:
         display_anchors=args.display_anchor_urls,
         annotation_rules=annotation_rules,
         table_cell_separator=args.table_cell_separator,
+        max_table_output_size=args.max_table_output_size,
     )
     if not annotation_rules:
         output = get_text(html_content, config)

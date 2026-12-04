@@ -2,6 +2,8 @@
 
 from contextlib import suppress
 
+MAX_RENDERED_PADDING = 256
+
 
 class Prefix:
     """Class Prefix manages paddings and bullets that prefix an HTML block.
@@ -53,6 +55,11 @@ class Prefix:
         return bullet
 
     @property
+    def rendered_padding(self) -> int:
+        """Return the indentation actually rendered, capped at MAX_RENDERED_PADDING characters."""
+        return min(self.current_padding, MAX_RENDERED_PADDING)
+
+    @property
     def first(self) -> str:
         """Return the prefix used at the beginning of a tag.
 
@@ -66,7 +73,7 @@ class Prefix:
 
         self.consumed = True
         bullet = self.pop_next_bullet()
-        return " " * (self.current_padding - len(bullet)) + bullet
+        return " " * (self.rendered_padding - len(bullet)) + bullet
 
     @property
     def unconsumed_bullet(self) -> str:
@@ -83,7 +90,7 @@ class Prefix:
         if not bullet:
             return ""
 
-        padding = self.current_padding - self.paddings[-1]
+        padding = min(self.current_padding - self.paddings[-1], MAX_RENDERED_PADDING)
         return " " * (padding - len(bullet)) + bullet
 
     @property
@@ -94,4 +101,4 @@ class Prefix:
         need to be prefixed with the right padding to preserver the
         indentation.
         """
-        return " " * self.current_padding
+        return " " * self.rendered_padding
