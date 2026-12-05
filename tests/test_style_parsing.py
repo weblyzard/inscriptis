@@ -18,6 +18,18 @@ def test_style_unit_parsing():
     assert html_element.margin_after == 3
 
 
+@pytest.mark.parametrize("display", ["flex", "grid", "table", "list-item", "flow-root", "block flex"])
+def test_block_level_display_values(display):
+    """Elements whose outer display type is block start a new line."""
+    html = '<span style="display: {0}">first</span><span style="display: {0}">second</span>'
+    assert get_text(html.format(display)) == get_text(html.format("block"))
+
+
+@pytest.mark.parametrize("display", ["inline", "inline-block", "inline-flex", "inline-grid", "inline flex"])
+def test_inline_level_display_values(display):
+    """Elements whose outer display type is inline stay on the same line."""
+    html = f'<div style="display: {display}">first</div> <div style="display: {display}">second</div>'
+    assert get_text(html) == "first second"
 @pytest.mark.parametrize("suffix", [" !important", "!important", " ! important", " !IMPORTANT"])
 def test_style_important(suffix):
     """A trailing `!important` does not change the meaning of the value."""
