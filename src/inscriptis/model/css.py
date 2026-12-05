@@ -70,6 +70,7 @@ class CssParse:
             if ":" not in style_directive:
                 continue
             key, value = (s.strip() for s in style_directive.split(":", 1))
+            value = value.partition("!")[0].rstrip()
 
             try:
                 apply_style = getattr(CssParse, "attr_" + key.replace("-webkit-", "").replace("-", "_"))
