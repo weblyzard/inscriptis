@@ -38,9 +38,10 @@ def ul_end_handler(state: HtmlDocumentState) -> None:
     state.li_counter.pop()
 
 
-def ol_start_handler(state: HtmlDocumentState, _: dict) -> None:
+def ol_start_handler(state: HtmlDocumentState, tag: dict) -> None:
     """Handle the <ol> tag."""
-    state.li_counter.append(1)
+    start = tag.get("start", "")
+    state.li_counter.append(int(start) if start.isdigit() else 1)
 
 
 def ol_end_handler(state: HtmlDocumentState) -> None:
