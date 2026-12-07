@@ -1,5 +1,7 @@
 """Handle the <li>, <ol>, <ul> tags."""
 
+from contextlib import suppress
+
 from inscriptis.model.html_document_state import HtmlDocumentState
 
 UL_COUNTER = ("* ", "+ ", "o ", "- ")
@@ -15,9 +17,10 @@ def li_start_handler(state: HtmlDocumentState, tag: dict) -> None:
     """Handle the <li> tag."""
     bullet = state.li_counter[-1] if state.li_counter else "* "
     # Value can only used for numerical bullets.
-    if "value" in tag and tag["value"].isdigit() and isinstance(bullet, int):
-        bullet = int(tag["value"])
-        state.li_counter[-1] = bullet
+    if "value" in tag and isinstance(bullet, int):
+        with suppress(ValueError):
+            bullet = int(tag["value"].strip())
+            state.li_counter[-1] = bullet
 
     if isinstance(bullet, int):
         state.li_counter[-1] += 1
