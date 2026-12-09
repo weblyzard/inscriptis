@@ -147,13 +147,13 @@ class CssParse:
     def attr_horizontal_align(value: str, html_element: HtmlElement):
         """Apply the provided horizontal alignment."""
         with suppress(KeyError):
-            html_element.align = HorizontalAlignment[value]
+            html_element.align = HorizontalAlignment[value.lower()]
 
     @staticmethod
     def attr_vertical_align(value: str, html_element: HtmlElement):
         """Apply the given vertical alignment."""
         with suppress(KeyError):
-            html_element.valign = VerticalAlignment[value]
+            html_element.valign = VerticalAlignment[value.lower()]
 
     # register aliases
     attr_margin_before = attr_margin_top
