@@ -6,35 +6,35 @@ on:
 
 jobs:
   build:
-
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        python-version: [ '3.11', '3.12', '3.13', '3.14', '3.15' ]
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
 
     steps:
-    - uses: actions/checkout@v7
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v7
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install build environment
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install uv
+      - uses: actions/checkout@v7
+
+      - name: Set up uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --group dev
 
       - name: Run ruff linting
-        run: uv run --group dev ruff check
+        run: uv run ruff check
 
       - name: Check ruff formatting
-        run: uv run --group dev ruff format --check
+        run: uv run ruff format --check
 
       - name: Run ty type checking
-        run: uv run --group dev ty check
+        run: uv run ty check
 
       - name: Run unittests
-        run: uv run --group dev pytest
+        run: uv run pytest
 
       - name: Build package
         run: uv build
