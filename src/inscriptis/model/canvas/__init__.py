@@ -132,8 +132,15 @@ class Canvas:
             self._write_margin(tag.margin_after)
 
     def _write_margin(self, required_margin: int) -> None:
-        """Ensures that the required_margin is met by appending newlines 
-        without exceeding the cumulative output limit."""
+        """Ensure that the required_margin is met by appending newlines.
+
+        Args:
+            required_margin: the required margin to the previous block.
+
+        Raises:
+            MarginOutputLimitError: if the rendered block margins exceed the
+                output limit of {MAX_RENDERED_MARGIN} characters.
+        """
         newlines = required_margin - self.margin
         new_rendered_margin = self._rendered_margin + newlines
         if new_rendered_margin > MAX_RENDERED_MARGIN:
