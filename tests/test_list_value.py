@@ -30,3 +30,20 @@ def test_value_without_ol():
 
     html = """<body>Thomas <li value="2">Maria</li><li>Ana</li></ul></body>"""
     assert get_text(html, config) == "Thomas\n* Maria\n* Ana"
+
+
+def test_value_with_sign_or_whitespace():
+    html = """<body><ol><li value="-1">a</li><li>b</li></ol></body>"""
+    assert get_text(html, config) == "-1. a\n 0. b"
+
+    html = """<body><ol><li value=" 5 ">a</li><li>b</li></ol></body>"""
+    assert get_text(html, config) == " 5. a\n 6. b"
+
+
+def test_invalid_value():
+    html = """<body><ol><li value="x">a</li><li>b</li></ol></body>"""
+    assert get_text(html, config) == " 1. a\n 2. b"
+
+    # str.isdigit() accepts superscript digits, which int() rejects
+    html = """<body><ol><li value="²">a</li><li>b</li></ol></body>"""
+    assert get_text(html, config) == " 1. a\n 2. b"
