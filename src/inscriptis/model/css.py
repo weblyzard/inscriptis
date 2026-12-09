@@ -53,6 +53,9 @@ class CssParse:
         r"[ \t]*"
     )
 
+    # trailing "!important" flag of a CSS declaration
+    RE_IMPORTANT = re_compile(r"\s*!\s*important\s*$")
+
     @staticmethod
     def attr_style(style_attribute: str, html_element: HtmlElement):
         """Apply the provided style attributes to the given HtmlElement.
@@ -67,6 +70,8 @@ class CssParse:
             if ":" not in style_directive:
                 continue
             key, value = (s.strip() for s in style_directive.split(":", 1))
+            # "!important" only changes the cascade priority, not the value.
+            value = CssParse.RE_IMPORTANT.sub("", value)
 
             try:
                 apply_style = getattr(CssParse, "attr_" + key.replace("-webkit-", "").replace("-", "_"))
