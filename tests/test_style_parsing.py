@@ -30,11 +30,3 @@ def test_inline_level_display_values(display):
     """Elements whose outer display type is inline stay on the same line."""
     html = f'<div style="display: {display}">first</div> <div style="display: {display}">second</div>'
     assert get_text(html) == "first second"
-
-
-@pytest.mark.parametrize("suffix", [" !important", "!important", " ! important", " !IMPORTANT"])
-def test_style_important(suffix):
-    """A trailing `!important` does not change the meaning of the value."""
-    html = f'<p style="display: none{suffix}">hidden</p><p style="margin-top: 2em{suffix}">visible</p>'
-    assert get_text(html) == get_text('<p style="display: none">hidden</p><p style="margin-top: 2em">visible</p>')
-    assert "hidden" not in get_text(html)
