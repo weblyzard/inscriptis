@@ -19,6 +19,12 @@ from inscriptis.model.canvas.block import Block
 from inscriptis.model.canvas.prefix import Prefix
 from inscriptis.model.html_element import HtmlElement
 
+MAX_RENDERED_MARGIN = 1_000_000
+
+
+class MarginOutputLimitError(ValueError):
+    """Raised when rendered block margins exceed the output limit."""
+
 
 class Canvas:
     r"""The text Canvas on which Inscriptis writes the HTML page.
@@ -39,6 +45,7 @@ class Canvas:
 
     __slots__ = (
         "_open_annotations",
+        "_rendered_margin",
         "annotations",
         "blocks",
         "current_block",
@@ -47,6 +54,7 @@ class Canvas:
 
     def __init__(self):
         self.margin = 1000  # margin to the previous block
+        self._rendered_margin = 0
         self.current_block = Block(0, Prefix())
         self.blocks: list[str] | tuple[str, ...] = []
         self.annotations = []
@@ -75,10 +83,7 @@ class Canvas:
         # write the block margin
         required_margin = max(tag.previous_margin_after, tag.margin_before)
         if required_margin > self.margin:
-            required_newlines = required_margin - self.margin
-            self.current_block.idx += required_newlines
-            self.blocks.append("\n" * (required_newlines - 1))
-            self.margin = required_margin
+            self._write_margin(required_margin)
 
     def write_unconsumed_bullet(self) -> None:
         """Write unconsumed bullets to the blocks list."""
@@ -124,10 +129,28 @@ class Canvas:
 
         """
         if tag.margin_after > self.margin:
-            required_newlines = tag.margin_after - self.margin
-            self.current_block.idx += required_newlines
-            self.blocks.append("\n" * (required_newlines - 1))
-            self.margin = tag.margin_after
+            self._write_margin(tag.margin_after)
+
+    def _write_margin(self, required_margin: int) -> None:
+        """Ensure that the required_margin is met by appending newlines.
+
+        Args:
+            required_margin: the required margin to the previous block.
+
+        Raises:
+            MarginOutputLimitError: if the rendered block margins exceed the
+                output limit of {MAX_RENDERED_MARGIN} characters.
+        """
+        newlines = required_margin - self.margin
+        new_rendered_margin = self._rendered_margin + newlines
+        if new_rendered_margin > MAX_RENDERED_MARGIN:
+            msg = f"Rendered block margins exceed the {MAX_RENDERED_MARGIN}-character limit."
+            raise MarginOutputLimitError(msg)
+
+        self.blocks.append("\n" * (newlines - 1))
+        self.current_block.idx += newlines
+        self._rendered_margin = new_rendered_margin
+        self.margin = required_margin
 
     def write_newline(self) -> None:
         if not self.flush_inline():
