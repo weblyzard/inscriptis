@@ -44,7 +44,7 @@ def ul_end_handler(state: HtmlDocumentState) -> None:
 def ol_start_handler(state: HtmlDocumentState, tag: dict) -> None:
     """Handle the <ol> tag."""
     try:
-        start = int(tag["start"].strip())
+        start = int(tag["start"])
     except (KeyError, ValueError):
         start = 1
     state.li_counter.append(start)
