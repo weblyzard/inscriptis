@@ -18,6 +18,10 @@ STRICT_CSS_PROFILE = {
     "script": HtmlElement(display=Display.none),
     "title": HtmlElement(display=Display.none),
     "style": HtmlElement(display=Display.none),
+    "template": HtmlElement(display=Display.none),
+    "datalist": HtmlElement(display=Display.none),
+    "rp": HtmlElement(display=Display.none),
+    "noframes": HtmlElement(display=Display.none),
     "p": HtmlElement(display=Display.block, margin_before=1, margin_after=1),
     "figure": HtmlElement(display=Display.block, margin_before=1, margin_after=1),
     "h1": HtmlElement(display=Display.block, margin_before=1, margin_after=1),
@@ -54,6 +58,7 @@ STRICT_CSS_PROFILE = {
     "dd": HtmlElement(display=Display.block),
     "menu": HtmlElement(display=Display.block),
     "dir": HtmlElement(display=Display.block),
+    "hr": HtmlElement(display=Display.block),
     "q": HtmlElement(prefix='"', suffix='"'),
     # Handling of <pre>
     "pre": HtmlElement(display=Display.block, whitespace=WhiteSpace.pre),
