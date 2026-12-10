@@ -204,8 +204,8 @@ class Canvas:
         pos = len(self.annotations)
         while pos and self.annotations[pos - 1].end > end_idx:
             pos -= 1
-        trimmed = [a._replace(end=end_idx) for a in self.annotations[pos:] if a.start < end_idx]
-        self.annotations[pos:] = trimmed
+
+        self.annotations[pos:] = [a._replace(end=end_idx) for a in self.annotations[pos:] if a.start < end_idx]
 
     @property
     def left_margin(self) -> int:
