@@ -79,8 +79,10 @@ class Canvas:
         if not self.flush_inline() and tag.list_bullet:
             self.write_unconsumed_bullet()
         self.current_block.prefix.register_prefix(tag.padding_inline, tag.list_bullet)
+        self.write_block_margin(tag)
 
-        # write the block margin
+    def write_block_margin(self, tag: HtmlElement) -> None:
+        """Write the top margin of the given HTML block element."""
         required_margin = max(tag.previous_margin_after, tag.margin_before)
         if required_margin > self.margin:
             self._write_margin(required_margin)
