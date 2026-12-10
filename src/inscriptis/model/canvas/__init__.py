@@ -96,7 +96,7 @@ class Canvas:
 
     def write(self, tag: HtmlElement, text: str, whitespace: WhiteSpace | None = None) -> None:
         """Write the given text to the current block."""
-        self.current_block.merge(text, whitespace or tag.whitespace)
+        self.current_block.merge(text, whitespace or tag.whitespace or WhiteSpace.normal)
 
     def close_tag(self, tag: HtmlElement) -> None:
         """Register that the given tag tag is closed.

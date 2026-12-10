@@ -70,3 +70,18 @@ def test_tail():
     """
     html = '<body>Hi<span style="white-space: pre"> 1   3 </span> versus 1   3'
     assert get_text(html, config) == "Hi 1   3  versus 1 3"
+
+
+def test_white_space_is_inherited():
+    """
+    ensure that child elements inherit the whitespace handling of their parent.
+    """
+    html = "<body><pre><code>def f():\n    return  1</code></pre></body>"
+    assert get_text(html, config) == "def f():\n    return  1"
+
+    html = '<body><div style="white-space: pre"><b>  1   3</b></div></body>'
+    assert get_text(html, config) == "  1   3"
+
+    # an explicit whitespace specification overrides the inherited one
+    html = '<body><pre><span style="white-space: normal">1   3</span></pre></body>'
+    assert get_text(html, config) == "1 3"
