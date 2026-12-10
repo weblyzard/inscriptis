@@ -96,7 +96,7 @@ class Canvas:
 
     def write(self, tag: HtmlElement, text: str, whitespace: WhiteSpace | None = None) -> None:
         """Write the given text to the current block."""
-        self.current_block.merge(text, whitespace or tag.whitespace)
+        self.current_block.merge(text, whitespace or tag.whitespace or WhiteSpace.normal)
 
     def close_tag(self, tag: HtmlElement) -> None:
         """Register that the given tag tag is closed.
@@ -203,11 +203,8 @@ class Canvas:
         pos = len(self.annotations)
         while pos and self.annotations[pos - 1].end > end_idx:
             pos -= 1
-        for idx, annotation in enumerate(self.annotations[pos:], start=pos):
-            if annotation.start < end_idx:
-                self.annotations[idx] = annotation._replace(end=end_idx)
 
-        self.annotations[pos:] = (a._replace(end=end_idx) for a in self.annotations[pos:] if a.start < end_idx)
+        self.annotations[pos:] = [a._replace(end=end_idx) for a in self.annotations[pos:] if a.start < end_idx]
 
     @property
     def left_margin(self) -> int:
