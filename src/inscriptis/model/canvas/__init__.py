@@ -175,13 +175,37 @@ class Canvas:
             True if the attempt was successful, False otherwise.
 
         """
+        end_idx = self.current_block.idx
         if not self.current_block.is_empty():
+            if self.current_block.idx < end_idx:
+                # trailing whitespace has been removed from the block
+                self._trim_annotations(self.current_block.idx)
             self.blocks.append(self.current_block.content)
             self.current_block = self.current_block.new_block()
             self.margin = 0
             return True
 
         return False
+
+    def _trim_annotations(self, end_idx: int) -> None:
+        """Ensure that no annotation extends beyond the given end index.
+
+        Trailing whitespace is removed from a block once it is flushed. This
+        method adjusts annotations that cover the removed whitespace, so that
+        they do not refer to the line break of the next block (or point
+        beyond the end of the text).
+
+        Args:
+            end_idx: the end index of the current block.
+
+        """
+        # annotations are appended in the order in which their tags get
+        # closed, so only the last ones can extend beyond the block's end.
+        pos = len(self.annotations)
+        while pos and self.annotations[pos - 1].end > end_idx:
+            pos -= 1
+        trimmed = [a._replace(end=end_idx) for a in self.annotations[pos:] if a.start < end_idx]
+        self.annotations[pos:] = trimmed
 
     @property
     def left_margin(self) -> int:
