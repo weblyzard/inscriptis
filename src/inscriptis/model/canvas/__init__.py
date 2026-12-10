@@ -176,11 +176,11 @@ class Canvas:
 
         """
         end_idx = self.current_block.idx
-        if not self.current_block.is_empty():
-            if self.current_block.idx < end_idx:
+        if content := self.current_block.content:
+            if self.annotations and self.current_block.idx < end_idx:
                 # trailing whitespace has been removed from the block
                 self._trim_annotations(self.current_block.idx)
-            self.blocks.append(self.current_block.content)
+            self.blocks.append(content)
             self.current_block = self.current_block.new_block()
             self.margin = 0
             return True
@@ -199,13 +199,15 @@ class Canvas:
             end_idx: the end index of the current block.
 
         """
-        # annotations are appended in the order in which their tags get
-        # closed, so only the last ones can extend beyond the block's end.
+        # trim all annotations that are effected by the removed whitespace
         pos = len(self.annotations)
         while pos and self.annotations[pos - 1].end > end_idx:
             pos -= 1
-        trimmed = [a._replace(end=end_idx) for a in self.annotations[pos:] if a.start < end_idx]
-        self.annotations[pos:] = trimmed
+        for idx, annotation in enumerate(self.annotations[pos:], start=pos):
+            if annotation.start < end_idx:
+                self.annotations[idx] = annotation._replace(end=end_idx)
+
+        self.annotations[pos:] = (a._replace(end=end_idx) for a in self.annotations[pos:] if a.start < end_idx)
 
     @property
     def left_margin(self) -> int:
