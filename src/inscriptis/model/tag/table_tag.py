@@ -126,8 +126,3 @@ def table_end_handler(state: HtmlDocumentState) -> None:
 
     # transfer in-table annotations
     parent_canvas.annotations.extend(table.get_annotations(start_idx, parent_canvas.left_margin))
-
-    # write_verbatim_text() opened a block whose prefix is read above for the
-    # annotation offsets; drop it now so sibling tables do not accumulate padding
-    if parent_tag.display == Display.block:
-        parent_canvas.current_block.prefix.remove_last_prefix()
