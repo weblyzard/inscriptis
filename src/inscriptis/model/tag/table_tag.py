@@ -88,41 +88,43 @@ def _write_out_of_table_text(tag: HtmlElement, raw_text: str, text: str, annotat
 
 def table_end_handler(state: HtmlDocumentState) -> None:
     """Handle the </table> tag."""
-    out_of_table_canvas = state.tags[-1].canvas
-    # annotations of elements that are not part of a table cell (e.g.,
-    # captions); the table's own annotations are transferred below.
-    out_of_table_annotations = list(out_of_table_canvas.annotations)
+    parent_tag = state.tags[-2]  # last tag before the table
+    table_tag = state.tags[-1]  # table tag
+    out_of_table_canvas = table_tag.canvas
+    # Exclude the table's own annotations, which are added when it is closed.
+    out_of_table_annotation_count = len(out_of_table_canvas.annotations)
     if state.current_table:
         td_end_handler(state)
     table = state.current_table.pop()
-    # last tag before the table: self.tags[-2]
-    # table tag: self.tags[-1]
 
     out_of_table_raw_text = out_of_table_canvas.get_text()
     out_of_table_text = out_of_table_raw_text.strip()
     if out_of_table_text:
-        _write_out_of_table_text(
-            state.tags[-2],
-            out_of_table_raw_text,
-            out_of_table_text,
-            out_of_table_annotations,
-        )
-        state.tags[-2].canvas.write_newline()
+        if out_of_table_annotation_count:
+            _write_out_of_table_text(
+                parent_tag,
+                out_of_table_raw_text,
+                out_of_table_text,
+                out_of_table_canvas.annotations[:out_of_table_annotation_count],
+            )
+        else:
+            parent_tag.write(out_of_table_text)
+        parent_tag.canvas.write_newline()
 
-    state.tags[-2].canvas.flush_inline()
-    start_idx = state.tags[-2].canvas.current_block.idx
-    state.tags[-2].write_verbatim_text(table.get_text())
+    parent_tag.canvas.flush_inline()
+    start_idx = parent_tag.canvas.current_block.idx
+    parent_tag.write_verbatim_text(table.get_text())
 
     # transfer annotations from the current tag
-    if state.tags[-1].annotation:
-        end_idx = state.tags[-2].canvas.current_block.idx
-        for a in state.tags[-1].annotation:
-            state.tags[-2].canvas.annotations.append(Annotation(start_idx, end_idx, a))
+    if table_tag.annotation:
+        end_idx = parent_tag.canvas.current_block.idx
+        for a in table_tag.annotation:
+            parent_tag.canvas.annotations.append(Annotation(start_idx, end_idx, a))
 
     # transfer in-table annotations
-    state.tags[-2].canvas.annotations.extend(table.get_annotations(start_idx, state.tags[-2].canvas.left_margin))
+    parent_tag.canvas.annotations.extend(table.get_annotations(start_idx, parent_tag.canvas.left_margin))
 
     # write_verbatim_text() opened a block whose prefix is read above for the
     # annotation offsets; drop it now so sibling tables do not accumulate padding
-    if state.tags[-2].display == Display.block:
-        state.tags[-2].canvas.current_block.prefix.remove_last_prefix()
+    if parent_tag.display == Display.block:
+        parent_tag.canvas.current_block.prefix.remove_last_prefix()

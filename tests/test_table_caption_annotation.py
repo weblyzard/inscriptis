@@ -1,6 +1,8 @@
 """Annotations of table content outside of table cells (e.g., captions) must be kept."""
 
-from inscriptis import get_annotated_text
+from unittest.mock import patch
+
+from inscriptis import get_annotated_text, get_text
 from inscriptis.model.config import ParserConfig
 
 RULES = {"b": ["bold"], "i": ["italic"], "caption": ["caption"], "table": ["table"]}
@@ -43,3 +45,11 @@ def test_annotations_of_misplaced_table_content():
 def test_caption_annotation_in_pre():
     _, labels = get_labels("<pre>Code <table><caption><b>Chur</b></caption><tr><td>x</td></tr></table></pre>")
     assert labels[0] == ("bold", "Chur")
+
+
+def test_caption_without_annotations_uses_normal_write():
+    html = "<table><caption>Sales</caption><tr><td>x</td></tr></table>"
+    with patch("inscriptis.model.tag.table_tag._write_out_of_table_text", side_effect=AssertionError):
+        assert get_text(html) == "Sales\nx\n"
+        result = get_annotated_text(html, ParserConfig(annotation_rules={"table": ["table"]}))
+    assert result == {"text": "Sales\nx\n", "label": [(6, 8, "table")]}
