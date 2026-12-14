@@ -1,6 +1,6 @@
 [project]
 name = "inscriptis"
-version = "2.8.0"
+version = "2.9.0"
 description = "inscriptis - HTML to text converter."
 license = "Apache-2.0"
 license-files = ["LICENSE"]

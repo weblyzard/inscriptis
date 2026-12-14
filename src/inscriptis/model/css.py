@@ -37,6 +37,9 @@ CSS_UNIT_TO_EM = {
     "ex": 0.5,
 }
 
+# CSS display values that generate block-level boxes.
+BLOCK_LEVEL_DISPLAY_VALUES = frozenset(("block", "flex", "grid", "table", "list-item", "flow-root"))
+
 
 class CssParse:
     """Parse CSS specifications and applies them to HtmlElements.
@@ -67,6 +70,7 @@ class CssParse:
             if ":" not in style_directive:
                 continue
             key, value = (s.strip() for s in style_directive.split(":", 1))
+            value = value.partition("!")[0].rstrip()
 
             try:
                 apply_style = getattr(CssParse, "attr_" + key.replace("-webkit-", "").replace("-", "_"))
@@ -107,7 +111,9 @@ class CssParse:
         if html_element.display == Display.none:
             return
 
-        if value == "block":
+        # the first keyword determines the outer display type (e.g., `flex` is
+        # short for `block flex`, while `inline-flex` is `inline flex`).
+        if value.split(" ", 1)[0] in BLOCK_LEVEL_DISPLAY_VALUES:
             html_element.display = Display.block
         elif value == "none":
             html_element.display = Display.none
@@ -141,13 +147,18 @@ class CssParse:
     def attr_horizontal_align(value: str, html_element: HtmlElement):
         """Apply the provided horizontal alignment."""
         with suppress(KeyError):
-            html_element.align = HorizontalAlignment[value]
+            html_element.align = HorizontalAlignment[value.strip().lower()]
 
     @staticmethod
     def attr_vertical_align(value: str, html_element: HtmlElement):
         """Apply the given vertical alignment."""
         with suppress(KeyError):
-            html_element.valign = VerticalAlignment[value]
+            html_element.valign = VerticalAlignment[value.strip().lower()]
+
+    @staticmethod
+    def attr_hidden(value: str, html_element: HtmlElement):
+        """Hide the element, as the HTML `hidden` attribute does."""
+        html_element.display = Display.none
 
     # register aliases
     attr_margin_before = attr_margin_top

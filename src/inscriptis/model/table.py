@@ -505,7 +505,11 @@ class Table:
             row_height = row.columns[0].height
             cell_idx = idx
             for cell in row.columns:
-                annotations += cell.get_annotations(cell_idx, row_width)
+                # Subclasses may override get_annotations even without stored annotations.
+                if not cell.annotations and type(cell) is TableCell:
+                    cell.current_block.idx = cell_idx
+                else:
+                    annotations.extend(cell.get_annotations(cell_idx, row_width))
                 cell_idx += cell.width + len(row.cell_separator)
 
             idx += (row_width + 1) * row_height  # linebreak

@@ -19,6 +19,12 @@ from inscriptis.model.canvas.block import Block
 from inscriptis.model.canvas.prefix import Prefix
 from inscriptis.model.html_element import HtmlElement
 
+MAX_RENDERED_MARGIN = 1_000_000
+
+
+class MarginOutputLimitError(ValueError):
+    """Raised when rendered block margins exceed the output limit."""
+
 
 class Canvas:
     r"""The text Canvas on which Inscriptis writes the HTML page.
@@ -39,6 +45,7 @@ class Canvas:
 
     __slots__ = (
         "_open_annotations",
+        "_rendered_margin",
         "annotations",
         "blocks",
         "current_block",
@@ -47,6 +54,7 @@ class Canvas:
 
     def __init__(self):
         self.margin = 1000  # margin to the previous block
+        self._rendered_margin = 0
         self.current_block = Block(0, Prefix())
         self.blocks: list[str] | tuple[str, ...] = []
         self.annotations = []
@@ -71,14 +79,13 @@ class Canvas:
         if not self.flush_inline() and tag.list_bullet:
             self.write_unconsumed_bullet()
         self.current_block.prefix.register_prefix(tag.padding_inline, tag.list_bullet)
+        self.write_block_margin(tag)
 
-        # write the block margin
+    def write_block_margin(self, tag: HtmlElement) -> None:
+        """Write the top margin of the given HTML block element."""
         required_margin = max(tag.previous_margin_after, tag.margin_before)
         if required_margin > self.margin:
-            required_newlines = required_margin - self.margin
-            self.current_block.idx += required_newlines
-            self.blocks.append("\n" * (required_newlines - 1))
-            self.margin = required_margin
+            self._write_margin(required_margin)
 
     def write_unconsumed_bullet(self) -> None:
         """Write unconsumed bullets to the blocks list."""
@@ -91,7 +98,7 @@ class Canvas:
 
     def write(self, tag: HtmlElement, text: str, whitespace: WhiteSpace | None = None) -> None:
         """Write the given text to the current block."""
-        self.current_block.merge(text, whitespace or tag.whitespace)
+        self.current_block.merge(text, whitespace or tag.whitespace or WhiteSpace.normal)
 
     def close_tag(self, tag: HtmlElement) -> None:
         """Register that the given tag tag is closed.
@@ -124,10 +131,28 @@ class Canvas:
 
         """
         if tag.margin_after > self.margin:
-            required_newlines = tag.margin_after - self.margin
-            self.current_block.idx += required_newlines
-            self.blocks.append("\n" * (required_newlines - 1))
-            self.margin = tag.margin_after
+            self._write_margin(tag.margin_after)
+
+    def _write_margin(self, required_margin: int) -> None:
+        """Ensure that the required_margin is met by appending newlines.
+
+        Args:
+            required_margin: the required margin to the previous block.
+
+        Raises:
+            MarginOutputLimitError: if the rendered block margins exceed the
+                output limit of {MAX_RENDERED_MARGIN} characters.
+        """
+        newlines = required_margin - self.margin
+        new_rendered_margin = self._rendered_margin + newlines
+        if new_rendered_margin > MAX_RENDERED_MARGIN:
+            msg = f"Rendered block margins exceed the {MAX_RENDERED_MARGIN}-character limit."
+            raise MarginOutputLimitError(msg)
+
+        self.blocks.append("\n" * (newlines - 1))
+        self.current_block.idx += newlines
+        self._rendered_margin = new_rendered_margin
+        self.margin = required_margin
 
     def write_newline(self) -> None:
         if not self.flush_inline():
@@ -152,13 +177,36 @@ class Canvas:
             True if the attempt was successful, False otherwise.
 
         """
-        if not self.current_block.is_empty():
-            self.blocks.append(self.current_block.content)
+        end_idx = self.current_block.idx
+        if content := self.current_block.content:
+            if self.annotations and self.current_block.idx < end_idx:
+                # trailing whitespace has been removed from the block
+                self._trim_annotations(self.current_block.idx)
+            self.blocks.append(content)
             self.current_block = self.current_block.new_block()
             self.margin = 0
             return True
 
         return False
+
+    def _trim_annotations(self, end_idx: int) -> None:
+        """Ensure that no annotation extends beyond the given end index.
+
+        Trailing whitespace is removed from a block once it is flushed. This
+        method adjusts annotations that cover the removed whitespace, so that
+        they do not refer to the line break of the next block (or point
+        beyond the end of the text).
+
+        Args:
+            end_idx: the end index of the current block.
+
+        """
+        # trim all annotations that are effected by the removed whitespace
+        pos = len(self.annotations)
+        while pos and self.annotations[pos - 1].end > end_idx:
+            pos -= 1
+
+        self.annotations[pos:] = [a._replace(end=end_idx) for a in self.annotations[pos:] if a.start < end_idx]
 
     @property
     def left_margin(self) -> int:

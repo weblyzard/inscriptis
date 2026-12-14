@@ -2,15 +2,24 @@
 https://github.com/weblyzard/inscriptis/security/advisories/GHSA-m6p9-2jq4-55qw
 
 Table output is bounded by the configured maximum; indentation is capped to
-avoid repeated large prefixes on each rendered line.
+avoid repeated large prefixes on each rendered line, and cumulative block
+margins are bounded.
 """
 
 import pytest
 
 from inscriptis import get_text
+from inscriptis.model.canvas import MAX_RENDERED_MARGIN, MarginOutputLimitError
 from inscriptis.model.canvas.prefix import MAX_RENDERED_PADDING
 from inscriptis.model.config import ParserConfig
 from inscriptis.model.table import TableOutputLimitError
+
+
+def test_cumulative_block_margins_obey_output_limit():
+    block = '<p style="margin-top:100000em;margin-bottom:100000em">x</p>'
+
+    with pytest.raises(MarginOutputLimitError, match=str(MAX_RENDERED_MARGIN)):
+        get_text("<html><body>" + block * 20 + "</body></html>")
 
 
 @pytest.mark.parametrize("preformatted", [False, True], ids=["paragraphs", "pre"])

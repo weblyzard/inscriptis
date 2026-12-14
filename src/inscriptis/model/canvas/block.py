@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from html import unescape
 from typing import TYPE_CHECKING
 
 from inscriptis.html_properties import WhiteSpace
@@ -70,7 +69,6 @@ class Block:
 
         if normalized_text:
             text = "".join((self.prefix.first, *normalized_text)) if not self._content else "".join(normalized_text)
-            text = unescape(text)
             self._content += text
             self.idx += len(text)
 
@@ -82,12 +80,19 @@ class Block:
 
         """
         text = "".join((self.prefix.first, text.replace("\n", "\n" + self.prefix.rest)))
-        text = unescape(text)
         self._content += text
         self.idx += len(text)
         self.collapsable_whitespace = False
 
     def is_empty(self) -> bool:
+        """Returns whether the block's content is empty.
+
+        Note:
+            Evaluating `self.content` strips trailing collapsible whitespace
+            and decrements `self.idx` as a side effect. Callers such as
+            `Canvas.flush_inline` rely on this behavior to detect when trailing
+            whitespace has been trimmed.
+        """
         return len(self.content) == 0
 
     @property
