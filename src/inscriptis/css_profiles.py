@@ -51,6 +51,7 @@ STRICT_CSS_PROFILE = {
     "fieldset": HtmlElement(display=Display.block),
     "legend": HtmlElement(display=Display.block),
     "details": HtmlElement(display=Display.block),
+    "dialog": HtmlElement(display=Display.block),
     "summary": HtmlElement(display=Display.block),
     "center": HtmlElement(display=Display.block),
     "dl": HtmlElement(display=Display.block),

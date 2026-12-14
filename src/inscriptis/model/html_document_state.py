@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from inscriptis.html_properties import Display
 from inscriptis.model.canvas import Canvas
 from inscriptis.model.html_element import DEFAULT_HTML_ELEMENT
 
@@ -48,10 +49,11 @@ class HtmlDocumentState:
 
         """
         # use the css to handle tags known to it :)
+        element = self.css.get(tag, DEFAULT_HTML_ELEMENT).__copy__().set_tag(tag)
+        # as in browsers, a <dialog> is only shown while it is open
+        if tag == "dialog" and "open" not in attrs:
+            element.display = Display.none
         cur = self.tags[-1].get_refined_html_element(
-            self.apply_attributes(
-                attrs,
-                html_element=self.css.get(tag, DEFAULT_HTML_ELEMENT).__copy__().set_tag(tag),
-            ),
+            self.apply_attributes(attrs, html_element=element),
         )
         self.tags.append(cur)
