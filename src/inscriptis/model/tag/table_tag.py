@@ -43,7 +43,7 @@ def td_end_handler(state: HtmlDocumentState) -> None:
         state.tags[-1].canvas.close_tag(state.tags[-1])
 
 
-def _write_out_of_table_text(tag: HtmlElement, raw_text: str, text: str, annotations: list[Annotation]) -> None:
+def _write_out_of_table_text(tag: HtmlElement, raw_text: str, annotations: list[Annotation] | None) -> None:
     """Write text that is not part of any table cell (e.g., captions) to the given tag.
 
     The text is written with the tag's whitespace handling, which may collapse
@@ -58,73 +58,76 @@ def _write_out_of_table_text(tag: HtmlElement, raw_text: str, text: str, annotat
         annotations: the annotations with indices relative to raw_text.
 
     """
-    if tag.display == Display.none:
+    text = raw_text.strip()
+    if not text or tag.display == Display.none:
         return
 
     canvas = tag.canvas
-    canvas.write(tag, tag.prefix + text)
+    if not annotations:
+        tag.write(text)
+        canvas.write_newline()
+        return
 
-    if annotations:
-        raw_positions = [idx for idx, ch in enumerate(raw_text) if not ch.isspace()]
-        content = canvas.current_block.content
-        content_start = canvas.current_block.idx - len(content)
-        out_positions = [idx for idx, ch in enumerate(content) if not ch.isspace()][-len(raw_positions) :]
-        if [raw_text[i] for i in raw_positions] == [content[i] for i in out_positions]:
-            for annotation in annotations:
-                first = bisect_left(raw_positions, annotation.start)
-                last = bisect_left(raw_positions, annotation.end) - 1
-                if first <= last:
-                    canvas.annotations.append(
-                        Annotation(
-                            content_start + out_positions[first],
-                            content_start + out_positions[last] + 1,
-                            annotation.metadata,
-                        )
+    canvas.write(tag, tag.prefix + text)
+    raw_positions = [idx for idx, ch in enumerate(raw_text) if not ch.isspace()]
+    content = canvas.current_block.content
+    content_start = canvas.current_block.idx - len(content)
+    out_positions = [idx for idx, ch in enumerate(content) if not ch.isspace()][-len(raw_positions) :]
+    if [raw_text[i] for i in raw_positions] == [content[i] for i in out_positions]:
+        for annotation in annotations:
+            first = bisect_left(raw_positions, annotation.start)
+            last = bisect_left(raw_positions, annotation.end) - 1
+            if first <= last:
+                canvas.annotations.append(
+                    Annotation(
+                        content_start + out_positions[first],
+                        content_start + out_positions[last] + 1,
+                        annotation.metadata,
                     )
+                )
 
     if tag.suffix:
         canvas.write(tag, tag.suffix)
+    canvas.write_newline()
 
 
 def table_end_handler(state: HtmlDocumentState) -> None:
     """Handle the </table> tag."""
     parent_tag = state.tags[-2]  # last tag before the table
     table_tag = state.tags[-1]  # table tag
+    parent_canvas = parent_tag.canvas
     out_of_table_canvas = table_tag.canvas
-    # Exclude the table's own annotations, which are added when it is closed.
     out_of_table_annotation_count = len(out_of_table_canvas.annotations)
+
+    # Exclude the table's own annotations, which are added when it is closed.
     if state.current_table:
         td_end_handler(state)
     table = state.current_table.pop()
 
-    out_of_table_raw_text = out_of_table_canvas.get_text()
-    out_of_table_text = out_of_table_raw_text.strip()
-    if out_of_table_text:
-        if out_of_table_annotation_count:
+    if out_of_table_canvas.current_block.idx > 0:
+        out_of_table_raw_text = out_of_table_canvas.get_text()
+        if not out_of_table_raw_text.isspace():
             _write_out_of_table_text(
                 parent_tag,
                 out_of_table_raw_text,
-                out_of_table_text,
-                out_of_table_canvas.annotations[:out_of_table_annotation_count],
+                out_of_table_canvas.annotations[:out_of_table_annotation_count]
+                if out_of_table_annotation_count
+                else None,
             )
-        else:
-            parent_tag.write(out_of_table_text)
-        parent_tag.canvas.write_newline()
 
-    parent_tag.canvas.flush_inline()
-    start_idx = parent_tag.canvas.current_block.idx
+    parent_canvas.flush_inline()
+    start_idx = parent_canvas.current_block.idx
     parent_tag.write_verbatim_text(table.get_text())
 
     # transfer annotations from the current tag
     if table_tag.annotation:
-        end_idx = parent_tag.canvas.current_block.idx
-        for a in table_tag.annotation:
-            parent_tag.canvas.annotations.append(Annotation(start_idx, end_idx, a))
+        end_idx = parent_canvas.current_block.idx
+        parent_canvas.annotations.extend(Annotation(start_idx, end_idx, a) for a in table_tag.annotation)
 
     # transfer in-table annotations
-    parent_tag.canvas.annotations.extend(table.get_annotations(start_idx, parent_tag.canvas.left_margin))
+    parent_canvas.annotations.extend(table.get_annotations(start_idx, parent_canvas.left_margin))
 
     # write_verbatim_text() opened a block whose prefix is read above for the
     # annotation offsets; drop it now so sibling tables do not accumulate padding
     if parent_tag.display == Display.block:
-        parent_tag.canvas.current_block.prefix.remove_last_prefix()
+        parent_canvas.current_block.prefix.remove_last_prefix()
