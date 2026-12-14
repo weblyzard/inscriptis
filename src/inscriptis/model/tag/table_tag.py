@@ -43,7 +43,7 @@ def td_end_handler(state: HtmlDocumentState) -> None:
         state.tags[-1].canvas.close_tag(state.tags[-1])
 
 
-def _write_out_of_table_text(tag: HtmlElement, raw_text: str, annotations: list[Annotation] | None) -> None:
+def _write_out_of_table_text(tag: HtmlElement, raw_text: str, text: str, annotations: list[Annotation] | None) -> None:
     """Write text that is not part of any table cell (e.g., captions) to the given tag.
 
     The text is written with the tag's whitespace handling, which may collapse
@@ -58,7 +58,6 @@ def _write_out_of_table_text(tag: HtmlElement, raw_text: str, annotations: list[
         annotations: the annotations with indices relative to raw_text.
 
     """
-    text = raw_text.strip()
     if not text or tag.display == Display.none:
         return
 
@@ -106,10 +105,11 @@ def table_end_handler(state: HtmlDocumentState) -> None:
 
     if out_of_table_canvas.current_block.idx > 0:
         out_of_table_raw_text = out_of_table_canvas.get_text()
-        if not out_of_table_raw_text.isspace():
+        if out_of_table_text := out_of_table_raw_text.strip():
             _write_out_of_table_text(
                 parent_tag,
                 out_of_table_raw_text,
+                out_of_table_text,
                 out_of_table_canvas.annotations[:out_of_table_annotation_count]
                 if out_of_table_annotation_count
                 else None,

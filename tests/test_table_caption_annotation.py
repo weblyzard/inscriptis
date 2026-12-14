@@ -47,7 +47,7 @@ def test_caption_annotation_in_pre():
     assert labels[0] == ("bold", "Chur")
 
 
-def test_caption_without_annotations_uses_normal_write():
+def test_caption_without_annotations_skips_annotation_remapping():
     html = "<table><caption>Sales</caption><tr><td>x</td></tr></table>"
     with patch("inscriptis.model.tag.table_tag.bisect_left", side_effect=AssertionError):
         assert get_text(html) == "Sales\nx\n"
