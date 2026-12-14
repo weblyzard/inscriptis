@@ -16,6 +16,7 @@ DEFAULT_ATTRIBUTE_MAP: dict[str, AttributeHandler] = {
     "style": CssParse.attr_style,
     "align": CssParse.attr_horizontal_align,
     "valign": CssParse.attr_vertical_align,
+    "hidden": CssParse.attr_hidden,
 }
 
 

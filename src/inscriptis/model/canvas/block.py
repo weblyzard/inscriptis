@@ -85,6 +85,14 @@ class Block:
         self.collapsable_whitespace = False
 
     def is_empty(self) -> bool:
+        """Returns whether the block's content is empty.
+
+        Note:
+            Evaluating `self.content` strips trailing collapsible whitespace
+            and decrements `self.idx` as a side effect. Callers such as
+            `Canvas.flush_inline` rely on this behavior to detect when trailing
+            whitespace has been trimmed.
+        """
         return len(self.content) == 0
 
     @property

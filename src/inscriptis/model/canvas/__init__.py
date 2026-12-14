@@ -98,7 +98,7 @@ class Canvas:
 
     def write(self, tag: HtmlElement, text: str, whitespace: WhiteSpace | None = None) -> None:
         """Write the given text to the current block."""
-        self.current_block.merge(text, whitespace or tag.whitespace)
+        self.current_block.merge(text, whitespace or tag.whitespace or WhiteSpace.normal)
 
     def close_tag(self, tag: HtmlElement) -> None:
         """Register that the given tag tag is closed.
@@ -177,13 +177,36 @@ class Canvas:
             True if the attempt was successful, False otherwise.
 
         """
-        if not self.current_block.is_empty():
-            self.blocks.append(self.current_block.content)
+        end_idx = self.current_block.idx
+        if content := self.current_block.content:
+            if self.annotations and self.current_block.idx < end_idx:
+                # trailing whitespace has been removed from the block
+                self._trim_annotations(self.current_block.idx)
+            self.blocks.append(content)
             self.current_block = self.current_block.new_block()
             self.margin = 0
             return True
 
         return False
+
+    def _trim_annotations(self, end_idx: int) -> None:
+        """Ensure that no annotation extends beyond the given end index.
+
+        Trailing whitespace is removed from a block once it is flushed. This
+        method adjusts annotations that cover the removed whitespace, so that
+        they do not refer to the line break of the next block (or point
+        beyond the end of the text).
+
+        Args:
+            end_idx: the end index of the current block.
+
+        """
+        # trim all annotations that are effected by the removed whitespace
+        pos = len(self.annotations)
+        while pos and self.annotations[pos - 1].end > end_idx:
+            pos -= 1
+
+        self.annotations[pos:] = [a._replace(end=end_idx) for a in self.annotations[pos:] if a.start < end_idx]
 
     @property
     def left_margin(self) -> int:

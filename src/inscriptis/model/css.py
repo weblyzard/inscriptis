@@ -155,6 +155,11 @@ class CssParse:
         with suppress(KeyError):
             html_element.valign = VerticalAlignment[value.strip().lower()]
 
+    @staticmethod
+    def attr_hidden(value: str, html_element: HtmlElement):
+        """Hide the element, as the HTML `hidden` attribute does."""
+        html_element.display = Display.none
+
     # register aliases
     attr_margin_before = attr_margin_top
     attr_margin_after = attr_margin_bottom

@@ -28,7 +28,7 @@ class HtmlElement:
         margin_after: vertical margin after the tag's content.
         padding_inline: horizontal padding_inline before the tag's content.
         whitespace: the :class:`~inscriptis.html_properties.Whitespace` handling
-        strategy.
+        strategy (``None`` inherits the parent's strategy).
         limit_whitespace_affixes: limit printing of whitespace affixes to
         elements with `normal` whitespace handling.
         align: the element's horizontal alignment.
@@ -66,7 +66,7 @@ class HtmlElement:
         margin_after: int = 0,
         padding_inline: int = 0,
         list_bullet: str = "",
-        whitespace: WhiteSpace = WhiteSpace.normal,
+        whitespace: WhiteSpace | None = None,
         limit_whitespace_affixes: bool = False,
         align: HorizontalAlignment = HorizontalAlignment.left,
         valign: VerticalAlignment = VerticalAlignment.middle,
