@@ -120,7 +120,10 @@ class HtmlElement:
             return
 
         if self.display == Display.block:
-            self.canvas.open_block(self)
+            # the element's padding and bullet have already been registered
+            # when the element has been opened.
+            self.canvas.flush_inline()
+            self.canvas.write_block_margin(self)
 
         self.canvas.write(self, text, whitespace=WhiteSpace.pre)
 
