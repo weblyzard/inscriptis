@@ -3,6 +3,7 @@
 from bisect import bisect_left
 
 from inscriptis.annotation import Annotation
+from inscriptis.html_properties import Display
 from inscriptis.model.canvas import Canvas
 from inscriptis.model.html_document_state import HtmlDocumentState
 from inscriptis.model.html_element import HtmlElement
