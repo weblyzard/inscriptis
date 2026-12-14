@@ -11,6 +11,7 @@ from inscriptis.model.config import ParserConfig
 from inscriptis.model.html_document_state import HtmlDocumentState
 from inscriptis.model.tag.a_tag import a_end_handler, a_start_handler
 from inscriptis.model.tag.br_tag import br_start_handler
+from inscriptis.model.tag.dialog_tag import dialog_start_handler
 from inscriptis.model.tag.img_tag import img_start_handler
 from inscriptis.model.tag.list_tag import (
     li_start_handler,
@@ -73,6 +74,7 @@ class Inscriptis:
             "ol": ol_start_handler,
             "li": li_start_handler,
             "br": br_start_handler,
+            "dialog": dialog_start_handler,
             "a": a_start_handler if config.parse_a() else None,
             "img": img_start_handler if config.display_images else None,
         }
