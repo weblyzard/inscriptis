@@ -22,6 +22,9 @@ STRICT_CSS_PROFILE = {
     "datalist": HtmlElement(display=Display.none),
     "rp": HtmlElement(display=Display.none),
     "noframes": HtmlElement(display=Display.none),
+    # browsers only show the content of these if they cannot play media
+    "audio": HtmlElement(display=Display.none),
+    "video": HtmlElement(display=Display.none),
     "p": HtmlElement(display=Display.block, margin_before=1, margin_after=1),
     "figure": HtmlElement(display=Display.block, margin_before=1, margin_after=1),
     "h1": HtmlElement(display=Display.block, margin_before=1, margin_after=1),
