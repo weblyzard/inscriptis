@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from functools import cached_property
 from itertools import chain
 from typing import TYPE_CHECKING
 
-from inscriptis.annotation import Annotation, horizontal_shift
+from inscriptis.annotation import Annotation, alignment_offset, horizontal_shift
 from inscriptis.model.canvas import Canvas
 from inscriptis.model.config import DEFAULT_MAX_TABLE_OUTPUT_SIZE
 
@@ -313,42 +314,33 @@ class TableCell(Canvas):
         line_widths = self._line_width
         top_pad = self._top_padding
         content_widths = line_widths[top_pad : top_pad + len(self._content_blocks)]
-        annotation_lines = [[] for _ in self.blocks]
 
-        line_no = 0
-        line_end = content_widths[0]
+        # For every content line, record where it starts in the content
+        # coordinates and by how much positions on it move in the rendered
+        # table (row offset plus horizontal alignment).
+        line_starts = []
+        line_shifts = []
+        content_start = 0
+        idx += top_pad * (row_width + 1)
+        for line_width in content_widths:
+            line_starts.append(content_start)
+            line_shifts.append(idx + alignment_offset(line_width, self.width, self.align) - content_start)
+            content_start += line_width + 1
+            idx += row_width + 1
 
-        # Annotations are ordered by start position, allowing us to advance
-        # through the content lines only once.
-        for annotation in self.annotations:
-            while annotation.start > line_end:
-                line_no += 1
-                line_end += content_widths[line_no] + 1
+        # Annotations are not ordered by start position (an enclosing
+        # element's annotation is added after the ones it contains), and an
+        # annotation may span several lines. Hence, translate start and end
+        # independently, each with the shift of the line it falls on. The end
+        # is exclusive, so it belongs to the line of the annotation's last
+        # character.
+        def shift(position: int) -> int:
+            return position + line_shifts[bisect_right(line_starts, position) - 1]
 
-            annotation_lines[line_no + top_pad].append(annotation)
-
-        # Translate each annotation from content coordinates to rendered
-        # table coordinates.
-        result = []
-        idx += top_pad
-
-        for line_annotations, line_width in zip(
-            annotation_lines,
-            line_widths,
-            strict=False,
-        ):
-            result.extend(
-                horizontal_shift(
-                    line_annotations,
-                    line_width,
-                    self.width,
-                    self.align,
-                    idx,
-                )
-            )
-            idx += row_width - line_width
-
-        return result
+        return [
+            Annotation(shift(a.start), shift(a.end - 1) + 1 if a.end > a.start else shift(a.start), a.metadata)
+            for a in self.annotations
+        ]
 
 
 class TableRow:

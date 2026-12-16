@@ -28,6 +28,25 @@ class Annotation(NamedTuple):
     """the tag to be attached to the annotation."""
 
 
+def alignment_offset(content_width: int, line_width: int, align: HorizontalAlignment) -> int:
+    """Return how far aligned content starts from the beginning of its line.
+
+    Args:
+        content_width: the width of the actual content
+        line_width: the width of the line in which the content is placed.
+        align: the horizontal alignment (left, right, center) of the content.
+
+    Returns:
+        The number of padding characters placed before the content.
+
+    """
+    if align == HorizontalAlignment.left:
+        return 0
+    if align == HorizontalAlignment.right:
+        return line_width - content_width
+    return (line_width - content_width) // 2
+
+
 def horizontal_shift(
     annotations: list[Annotation],
     content_width: int,
@@ -53,11 +72,5 @@ def horizontal_shift(
         positions.
 
     """
-    if align == HorizontalAlignment.left:
-        h_align = shift
-    elif align == HorizontalAlignment.right:
-        h_align = shift + line_width - content_width
-    else:
-        h_align = shift + (line_width - content_width) // 2
-
+    h_align = shift + alignment_offset(content_width, line_width, align)
     return [Annotation(a.start + h_align, a.end + h_align, a.metadata) for a in annotations]
