@@ -108,6 +108,24 @@ def test_cli_annotations(monkeypatch, capsys):
     assert captured["surface"] == [["emphasis", "World"]]
 
 
+def test_cli_annotations_without_postprocessor(monkeypatch, capsys, tmp_path):
+    """Test that annotations are written as JSON, if no postprocessor is used."""
+    annotation_rule_path = Path(__file__).parent / "data" / "annotation-profile-unittest.json"
+    args = ["inscript", "-r", str(annotation_rule_path)]
+    expected = {"text": "Hello World!", "label": [[6, 11, "emphasis"]]}
+
+    monkeypatch.setattr("sys.argv", args)
+    monkeypatch.setattr("sys.stdin", StringIO(INPUT_DATA))
+    cli()
+    assert loads(capsys.readouterr().out) == expected
+
+    output = tmp_path / "output.json"
+    monkeypatch.setattr("sys.argv", [*args, "-o", str(output)])
+    monkeypatch.setattr("sys.stdin", StringIO(INPUT_DATA))
+    cli()
+    assert loads(output.read_text(encoding="utf8")) == expected
+
+
 @pytest.mark.parametrize("annotated", [False, True])
 def test_cli_table_output_limit(monkeypatch, capsys, annotated):
     args = ["inscript", "--max-table-output-size", "8"]
