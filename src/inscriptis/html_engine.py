@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from lxml.etree import Comment
 
+from inscriptis.html_properties import Display
 from inscriptis.model.config import ParserConfig
 from inscriptis.model.html_document_state import HtmlDocumentState
 from inscriptis.model.tag.a_tag import a_end_handler, a_start_handler
@@ -124,7 +125,7 @@ class Inscriptis:
             # write the tail text to the element's container
             state.tags[-1].write(tree.tail)
 
-        elif tree.tag is Comment and tree.tail:
+        elif tree.tag is Comment and tree.tail and state.tags[-1].display != Display.none:
             state.tags[-1].canvas.write(state.tags[-1], tree.tail)
 
         return state.canvas
