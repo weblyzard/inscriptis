@@ -2,6 +2,7 @@
 
 from contextlib import suppress
 
+from inscriptis.html_properties import Display
 from inscriptis.model.html_document_state import HtmlDocumentState
 
 UL_COUNTER = ("* ", "+ ", "o ", "- ")
@@ -15,6 +16,10 @@ def get_bullet(state: HtmlDocumentState) -> str:
 
 def li_start_handler(state: HtmlDocumentState, tag: dict) -> None:
     """Handle the <li> tag."""
+    # Browsers do not count list items that are not displayed.
+    if state.tags[-1].display == Display.none:
+        return
+
     bullet = state.li_counter[-1] if state.li_counter else "* "
     # Value can only used for numerical bullets.
     if "value" in tag and isinstance(bullet, int):

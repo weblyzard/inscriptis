@@ -30,3 +30,26 @@ def test_hidden_list_item():
 def test_not_hidden():
     html = "<body>a<span>X</span>b</body>"
     assert get_text(html, config) == "aXb"
+
+
+@pytest.mark.parametrize("hidden", ["hidden", 'style="display: none"'])
+def test_hidden_text_after_comment(hidden):
+    assert get_text(f"<body>a<span {hidden}>X<!-- -->Y</span>b</body>", config) == "ab"
+    assert get_text(f"<body>a<div {hidden}><p>X<!-- -->Y</p></div>b</body>", config) == "ab"
+
+
+@pytest.mark.parametrize("hidden", ["hidden", 'style="display: none"'])
+def test_hidden_line_break(hidden):
+    assert get_text(f"<body>a<br {hidden}>b</body>", config) == "ab"
+    assert get_text(f"<body>a<span {hidden}>X<br>Y</span>b</body>", config) == "ab"
+
+
+def test_hidden_list_item_is_not_counted():
+    html = '<body><ol><li>a<li hidden>b<li hidden value="7">c<li>d</ol></body>'
+    assert get_text(html, config) == " 1. a\n 2. d"
+
+
+def test_hidden_image_is_not_a_duplicate():
+    html = '<body><img alt="a" hidden><img alt="a"><img alt="a"></body>'
+    image_config = ParserConfig(css=CSS_PROFILES["strict"], display_images=True, deduplicate_captions=True)
+    assert get_text(html, image_config) == "[a]"
