@@ -202,7 +202,7 @@ def cli() -> None:
         output = get_text(html_content, config)
     else:
         output = args.postprocessor(get_annotated_text(html_content, config))
-        if hasattr(args.postprocessor, "verbatim") and not args.postprocessor.verbatim:
+        if not getattr(args.postprocessor, "verbatim", False):
             output = dumps(output)
 
     if args.output:
