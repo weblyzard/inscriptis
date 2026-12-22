@@ -12,7 +12,7 @@ from inscriptis.model.table import Table, TableCell
 
 def td_start_handler(state: HtmlDocumentState, _: dict) -> None:
     """Handle the <td> tag."""
-    if state.current_table:
+    if state.current_table and state.tags[-1].display != Display.none:
         # open td tag
         table_cell = TableCell(align=state.tags[-1].align, valign=state.tags[-1].valign)
         state.tags[-1].canvas = table_cell
@@ -21,7 +21,7 @@ def td_start_handler(state: HtmlDocumentState, _: dict) -> None:
 
 def tr_start_handler(state: HtmlDocumentState, _: dict) -> None:
     """Handle the <tr> tag."""
-    if state.current_table:
+    if state.current_table and state.tags[-1].display != Display.none:
         state.current_table[-1].add_row()
 
 
@@ -102,6 +102,10 @@ def table_end_handler(state: HtmlDocumentState) -> None:
     if state.current_table:
         td_end_handler(state)
     table = state.current_table.pop()
+
+    # hidden tables do not contain any text and must not add blank lines
+    if table_tag.display == Display.none:
+        return
 
     if out_of_table_canvas.current_block.idx > 0:
         out_of_table_raw_text = out_of_table_canvas.get_text()
