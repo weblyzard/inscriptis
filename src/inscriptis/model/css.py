@@ -125,8 +125,10 @@ class CssParse:
         """Apply the given white-space value."""
         if value in ("normal", "nowrap"):
             html_element.whitespace = WhiteSpace.normal
-        elif value in ("pre", "pre-line", "pre-wrap"):
+        elif value in ("pre", "pre-wrap"):
             html_element.whitespace = WhiteSpace.pre
+        elif value == "pre-line":
+            html_element.whitespace = WhiteSpace.pre_line
 
     @staticmethod
     def attr_margin_top(value: str, html_element: HtmlElement):

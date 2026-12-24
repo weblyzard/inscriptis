@@ -32,6 +32,8 @@ class WhiteSpace(Enum):
 
     normal = 1
     """Collapse multiple whitespaces into a single one."""
+    pre_line = 2
+    """Collapse multiple whitespaces, but preserve line breaks."""
     pre = 3
     """Preserve sequences of whitespaces."""
 
