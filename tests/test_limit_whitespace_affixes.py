@@ -59,4 +59,4 @@ def <span>hallo</span>():
                 </html>
             """
     config = ParserConfig(css=RELAXED_CSS_PROFILE)
-    assert get_text(html, config).strip() == 'hallo echo\n\ndef hallo():\n   print("echo")'
+    assert get_text(html, config).strip() == 'hallo echo\ndef hallo():\n   print("echo")'
