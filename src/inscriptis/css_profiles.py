@@ -25,6 +25,15 @@ STRICT_CSS_PROFILE = {
     # browsers only show the content of these if they cannot play media
     "audio": HtmlElement(display=Display.none),
     "video": HtmlElement(display=Display.none),
+    # fallback content for browsers that do not support the element
+    "canvas": HtmlElement(display=Display.none),
+    "iframe": HtmlElement(display=Display.none),
+    "meter": HtmlElement(display=Display.none),
+    "noembed": HtmlElement(display=Display.none),
+    "progress": HtmlElement(display=Display.none),
+    # the source of a MathML formula, e.g. in LaTeX
+    "annotation": HtmlElement(display=Display.none),
+    "annotation-xml": HtmlElement(display=Display.none),
     "p": HtmlElement(display=Display.block, margin_before=1, margin_after=1),
     "figure": HtmlElement(display=Display.block, margin_before=1, margin_after=1),
     "h1": HtmlElement(display=Display.block, margin_before=1, margin_after=1),
