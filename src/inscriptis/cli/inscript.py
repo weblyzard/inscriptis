@@ -179,7 +179,7 @@ def cli() -> None:
 
     if args.annotation_rules:
         try:
-            with Path(args.annotation_rules).open() as f:
+            with Path(args.annotation_rules).open(encoding=DEFAULT_ENCODING) as f:
                 annotation_rules = load(f)
         except OSError:
             print(f"ERROR: Cannot open annotation rule file '{args.annotation_rules}'.")
