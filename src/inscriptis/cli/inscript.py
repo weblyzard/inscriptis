@@ -2,7 +2,9 @@
 """Inscriptis command line client."""
 
 import argparse
+import re
 import sys
+from contextlib import suppress
 from json import dumps, load
 from pathlib import Path
 
@@ -16,6 +18,10 @@ from inscriptis.model.config import DEFAULT_MAX_TABLE_OUTPUT_SIZE, ParserConfig
 DEFAULT_ENCODING = "utf8"
 DEFAULT_TIMEOUT = 5  # default timeout in seconds
 DEFAULT_USER_AGENT = f"Inscriptis/{__version__} (+https://inscriptis.readthedocs.io/)"
+
+# The charset declared in a page's <meta> tag. A tag that can be read as ASCII
+# text is never encoded in UTF-16, even if it claims to be.
+RE_META_CHARSET = re.compile(rb"<meta[^<>]+charset\s*=[\s\"']*(?!utf-?16)([\w-]+)", re.IGNORECASE)
 
 
 def get_postprocessor(name):
@@ -143,6 +149,31 @@ def parse_command_line() -> argparse.Namespace:
     return args
 
 
+def decode_response(response: requests.Response) -> str:
+    """Return the decoded content of the given HTTP response.
+
+    The charset sent by the server takes precedence over the one declared in
+    the page. If the server does not send any, `requests` assumes ISO-8859-1,
+    which is only used for content that neither declares a known charset nor
+    is valid UTF-8.
+
+    Args:
+        response: the HTTP response to decode.
+
+    Returns:
+        The response's content.
+
+    """
+    content = response.content
+    if "charset" not in response.headers.get("Content-Type", "").lower():
+        if declared := RE_META_CHARSET.search(content):
+            with suppress(LookupError, UnicodeError):
+                return content.decode(declared[1].decode(), errors="ignore")
+        with suppress(UnicodeDecodeError):
+            return content.decode(DEFAULT_ENCODING)
+    return content.decode(response.encoding or DEFAULT_ENCODING, errors="ignore")
+
+
 def get_html_content(url: str, timeout: int, encoding: str = "", user_agent: str = DEFAULT_USER_AGENT) -> str:
     """Return the HTML content to convert.
 
@@ -166,7 +197,7 @@ def get_html_content(url: str, timeout: int, encoding: str = "", user_agent: str
             "User-Agent": user_agent,
         }
         req = requests.get(url, timeout=timeout, headers=headers)
-        return req.content.decode(encoding or req.encoding or DEFAULT_ENCODING, errors="ignore")
+        return req.content.decode(encoding, errors="ignore") if encoding else decode_response(req)
     return ""
 
 
