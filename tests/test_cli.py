@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, call, mock_open, patch
 
 import pytest
+import requests
 
 from inscriptis.cli.inscript import cli
 from inscriptis.model.config import DEFAULT_MAX_TABLE_OUTPUT_SIZE
@@ -65,6 +66,7 @@ def test_cli_read_from_url(monkeypatch, capsys):
     mock_request = Mock()
     mock_request.content = INPUT_DATA.encode("utf8")
     mock_request.encoding = "utf-8"
+    mock_request.headers = {"Content-Type": "text/html; charset=utf-8"}
     monkeypatch.setattr(
         "requests.get",
         lambda url, timeout=0, headers="Inscriptis/2.7.4 (+https://inscriptis.readthedocs.io/)": mock_request,
@@ -82,13 +84,53 @@ def test_cli_url_timeout(monkeypatch, timeout_value, expected_timeout):
     url = "https://www.fhgr.ch/test.html"
     monkeypatch.setattr("sys.argv", ["inscript", "--timeout", timeout_value, url])
 
-    mock_request = Mock(content=INPUT_DATA.encode("utf8"), encoding="utf-8")
+    mock_request = Mock(content=INPUT_DATA.encode("utf8"), encoding="utf-8", headers={})
     mock_get = Mock(return_value=mock_request)
     monkeypatch.setattr("requests.get", mock_get)
 
     cli()
 
     assert mock_get.call_args.kwargs["timeout"] == expected_timeout
+
+
+@pytest.mark.parametrize(
+    ("content_type", "head", "body", "page_encoding"),
+    [
+        # charset declared in the page
+        ("text/html", '<meta charset="utf-8">', "Zoë: 5 €", "utf-8"),
+        ("text/html", "<META charset=windows-1252>", "Zoë: 5 €", "cp1252"),
+        (
+            "text/html",
+            '<meta http-equiv="Content-Type" content="text/html; charset=shift_jis">',
+            "日本語",
+            "shift_jis",
+        ),
+        # no (usable) charset
+        ("text/html", "", "Zoë: 5 €", "utf-8"),
+        ("text/html", "", "Zoë", "iso-8859-1"),
+        ("text/html", '<meta charset="unknown">', "Zoë: 5 €", "utf-8"),
+        ("text/html", '<meta charset="utf-16">', "Zoë: 5 €", "utf-8"),
+        # the charset sent by the server takes precedence
+        ("text/html; charset=utf-8", "", "Zoë: 5 €", "utf-8"),
+        ("text/html; Charset=ISO-8859-1", '<meta charset="utf-8">', "Zoë", "iso-8859-1"),
+    ],
+)
+def test_cli_url_encoding(monkeypatch, capsys, content_type, head, body, page_encoding):
+    """Test that Web pages are decoded with the charset of the server or page."""
+    response = requests.Response()
+    response.headers["Content-Type"] = content_type
+    response.encoding = requests.utils.get_encoding_from_headers(response.headers)
+    response._content = f"<html><head>{head}</head><body>{body}</body></html>".encode(page_encoding)
+    monkeypatch.setattr("requests.get", Mock(return_value=response))
+
+    monkeypatch.setattr("sys.argv", ["inscript", "https://www.fhgr.ch/test.html"])
+    cli()
+    assert capsys.readouterr().out.strip() == body
+
+    # encoding specified by the user
+    monkeypatch.setattr("sys.argv", ["inscript", "-e", page_encoding, "https://www.fhgr.ch/test.html"])
+    cli()
+    assert capsys.readouterr().out.strip() == body
 
 
 def test_cli_annotations(monkeypatch, capsys):
