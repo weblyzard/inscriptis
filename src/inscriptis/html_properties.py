@@ -63,7 +63,9 @@ class HorizontalAlignment(Enum):
             case HorizontalAlignment.right:
                 return text.rjust(width)
             case HorizontalAlignment.center:
-                return text.center(width)
+                # Not str.center, which can place an odd space on the left, unlike
+                # horizontal_shift, which aligns the annotations.
+                return f"{text:^{width}}"
 
 
 class VerticalAlignment(Enum):
