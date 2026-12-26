@@ -91,6 +91,18 @@ def test_cli_url_timeout(monkeypatch, timeout_value, expected_timeout):
     assert mock_get.call_args.kwargs["timeout"] == expected_timeout
 
 
+def test_cli_url_user_agent(monkeypatch):
+    """Test that the --user-agent option is sent to the Web server."""
+    monkeypatch.setattr("sys.argv", ["inscript", "https://www.fhgr.ch/test.html", "--user-agent", "MyBot/1.0"])
+    mock_request = Mock(content=INPUT_DATA.encode("utf8"), encoding="utf-8")
+    mock_get = Mock(return_value=mock_request)
+    monkeypatch.setattr("requests.get", mock_get)
+
+    cli()
+
+    assert mock_get.call_args.kwargs["headers"]["User-Agent"] == "MyBot/1.0"
+
+
 def test_cli_annotations(monkeypatch, capsys):
     """Test annotation handling in the command line client."""
     # Prepare input data for the test

@@ -173,7 +173,7 @@ def get_html_content(url: str, timeout: int, encoding: str = "", user_agent: str
 def cli() -> None:
     """Run the inscript command line client."""
     args = parse_command_line()
-    if not (html_content := get_html_content(args.input, args.timeout, args.encoding)):
+    if not (html_content := get_html_content(args.input, args.timeout, args.encoding, args.user_agent)):
         print(f"ERROR: Cannot open input file '{args.input}'.")
         sys.exit(-1)
 
