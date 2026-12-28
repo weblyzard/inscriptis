@@ -104,6 +104,7 @@ class Inscriptis:
         """
         if isinstance(tree.tag, str):
             state.apply_starttag_layout(tree.tag, tree.attrib)
+            state.current_element = tree
 
             if handler := self.start_tag_handler_dict.get(tree.tag):
                 handler(state, tree.attrib)
