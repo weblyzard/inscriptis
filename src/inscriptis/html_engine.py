@@ -107,13 +107,22 @@ class Inscriptis:
 
             if handler := self.start_tag_handler_dict.get(tree.tag):
                 handler(state, tree.attrib)
+
+            # the text of an element with children is written in multiple parts
+            prefix, suffix = "", ""
+            if len(tree) and state.tags[-1].has_visible_affixes() and tree.xpath("string()"):
+                prefix, suffix = state.tags[-1].pop_affixes()
+
             cur = state.tags[-1]
             cur.canvas.open_tag(cur)
 
+            state.tags[-1].write(prefix)
             state.tags[-1].write(tree.text)
 
             for node in tree:
                 self._parse_html_tree(state, node)
+
+            state.tags[-1].write(suffix)
 
             # handle the endtag
             if handler := self.end_tag_handler_dict.get(tree.tag):

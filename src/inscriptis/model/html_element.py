@@ -109,6 +109,20 @@ class HtmlElement:
         self.tag = tag
         return self
 
+    def has_visible_affixes(self) -> bool:
+        """Return whether the prefix or suffix contains more than whitespace."""
+        return bool((self.prefix + self.suffix).strip())
+
+    def pop_affixes(self) -> tuple[str, str]:
+        """Return the prefix and suffix, and remove them from the element.
+
+        This allows writing them once at the beginning and end of the element,
+        rather than around each text written to it.
+        """
+        affixes = self.prefix, self.suffix
+        self.prefix, self.suffix = "", ""
+        return affixes
+
     def write_verbatim_text(self, text: str):
         """Write the given text with `Whitespace.pre` to the canvas.
 
