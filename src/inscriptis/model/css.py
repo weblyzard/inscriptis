@@ -162,10 +162,18 @@ class CssParse:
         sides, with two or three of them the second one is the left padding,
         and with four it is the last one.
         """
-        lengths = value.split()
-        if not lengths or len(lengths) > 4 or "(" in value:
+        if "(" in value:
             return
-        left = lengths[3] if len(lengths) == 4 else lengths[min(1, len(lengths) - 1)]
+
+        lengths = value.split(maxsplit=4)
+        match len(lengths):
+            case 1 | 4:
+                left = lengths[-1]
+            case 2 | 3:
+                left = lengths[1]
+            case _:
+                return
+
         html_element.padding_inline = CssParse._get_em(left)
 
     @staticmethod
