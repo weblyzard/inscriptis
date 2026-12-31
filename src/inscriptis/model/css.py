@@ -129,6 +129,20 @@ class CssParse:
             html_element.whitespace = WhiteSpace.pre
 
     @staticmethod
+    def attr_margin(value: str, html_element: HtmlElement):
+        """Apply the top and bottom margin of the `margin` shorthand.
+
+        The shorthand lists one to four lengths. The first one is the top
+        margin and, with up to two lengths, also the bottom margin. With three
+        or four lengths the third one is the bottom margin.
+        """
+        lengths = value.split()
+        if not lengths or len(lengths) > 4 or "(" in value:
+            return
+        html_element.margin_before = CssParse._get_em(lengths[0])
+        html_element.margin_after = CssParse._get_em(lengths[2] if len(lengths) > 2 else lengths[0])
+
+    @staticmethod
     def attr_margin_top(value: str, html_element: HtmlElement):
         """Apply the given top margin."""
         html_element.margin_before = CssParse._get_em(value)
