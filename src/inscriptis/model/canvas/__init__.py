@@ -103,9 +103,11 @@ class Canvas:
             self.current_block.merge(text, whitespace)
             return
 
-        for idx, line in enumerate(text.split("\n")):
-            if idx > 0:
-                self.write_newline()
+        # WhiteSpace.pre_line handling
+        first_line, *lines = text.split("\n")
+        self.current_block.merge(first_line, WhiteSpace.normal)
+        for line in lines:
+            self.write_newline()
             self.current_block.merge(line, WhiteSpace.normal)
 
     def close_tag(self, tag: HtmlElement) -> None:
