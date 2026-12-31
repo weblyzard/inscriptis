@@ -2,9 +2,10 @@
 """Inscriptis command line client."""
 
 import argparse
+import codecs
 import re
 import sys
-from contextlib import suppress
+from email.message import Message
 from json import dumps, load
 from pathlib import Path
 
@@ -19,9 +20,99 @@ DEFAULT_ENCODING = "utf8"
 DEFAULT_TIMEOUT = 5  # default timeout in seconds
 DEFAULT_USER_AGENT = f"Inscriptis/{__version__} (+https://inscriptis.readthedocs.io/)"
 
-# The charset declared in a page's <meta> tag. A tag that can be read as ASCII
-# text is never encoded in UTF-16, even if it claims to be.
-RE_META_CHARSET = re.compile(rb"<meta[^<>]+charset\s*=[\s\"']*(?!utf-?16)([\w-]+)", re.IGNORECASE)
+
+# Charset declared in the HTML meta tag.
+META_SNIFF_BYTES = 8192
+
+RE_META_CHARSET = re.compile(
+    rb"<meta\b[^>]*?\bcharset\s*=\s*[\"']?\s*([a-z0-9._-]+)",
+    re.IGNORECASE,
+)
+
+
+def _valid_encoding(label):
+    if not isinstance(label, str):
+        return None
+
+    try:
+        return codecs.lookup(label.strip()).name
+    except (LookupError, TypeError):
+        return None
+
+
+def _header_encoding(response):
+    value = response.headers.get("Content-Type", "")
+
+    if not isinstance(value, str) or not value.strip():
+        return None
+
+    msg = Message()
+    msg["Content-Type"] = value
+
+    return _valid_encoding(msg.get_param("charset"))
+
+
+def _bom_encoding(content):
+    # UTF-32 must be checked before UTF-16.
+    if content.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        return "utf-32"
+    if content.startswith(codecs.BOM_UTF8):
+        return "utf-8-sig"
+    if content.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return "utf-16"
+
+    return None
+
+
+def _meta_encoding(content):
+    match = RE_META_CHARSET.search(content[:META_SNIFF_BYTES])
+    if not match:
+        return None
+
+    encoding = _valid_encoding(match.group(1).decode("ascii"))
+
+    # HTML meta declarations of UTF-16 are treated as UTF-8.
+    if encoding and encoding.startswith("utf-16"):
+        return "utf-8"
+
+    return encoding
+
+
+def decode_response(response: requests.Response) -> str:
+    """Decode an HTTP response using header, BOM, meta or fallback encoding.
+
+    Precedence:
+    1. Explicit, valid HTTP Content-Type charset.
+    2. Byte Order Mark.
+    3. HTML meta charset.
+    4. UTF-8.
+    5. Requests' fallback encoding (normally ISO-8859-1).
+    """
+    content = response.content
+    if not content:
+        return ""
+
+    # 1. Explicit HTTP charset takes precedence.
+    if encoding := _header_encoding(response):
+        return content.decode(encoding, errors="replace")
+
+    # 2. BOM.
+    if encoding := _bom_encoding(content):
+        return content.decode(encoding, errors="replace")
+
+    # 3. HTML meta charset.
+    if encoding := _meta_encoding(content):
+        return content.decode(encoding, errors="replace")
+
+    # 4. UTF-8.
+    try:
+        return content.decode(DEFAULT_ENCODING)
+    except UnicodeDecodeError:
+        pass
+
+    # 5. Requests' fallback encoding.
+    encoding = _valid_encoding(response.encoding) or DEFAULT_ENCODING
+    return content.decode(encoding, errors="replace")
 
 
 def get_postprocessor(name):
@@ -147,31 +238,6 @@ def parse_command_line() -> argparse.Namespace:
         print(f"This is free software and you are welcome to redistribute it under the terms of the {__license__}.")
         sys.exit(0)
     return args
-
-
-def decode_response(response: requests.Response) -> str:
-    """Return the decoded content of the given HTTP response.
-
-    The charset sent by the server takes precedence over the one declared in
-    the page. If the server does not send any, `requests` assumes ISO-8859-1,
-    which is only used for content that neither declares a known charset nor
-    is valid UTF-8.
-
-    Args:
-        response: the HTTP response to decode.
-
-    Returns:
-        The response's content.
-
-    """
-    content = response.content
-    if "charset" not in response.headers.get("Content-Type", "").lower():
-        if declared := RE_META_CHARSET.search(content):
-            with suppress(LookupError, UnicodeError):
-                return content.decode(declared[1].decode(), errors="ignore")
-        with suppress(UnicodeDecodeError):
-            return content.decode(DEFAULT_ENCODING)
-    return content.decode(response.encoding or DEFAULT_ENCODING, errors="ignore")
 
 
 def get_html_content(url: str, timeout: int, encoding: str = "", user_agent: str = DEFAULT_USER_AGENT) -> str:
