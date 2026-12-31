@@ -32,7 +32,8 @@ def test_padding_shorthand(shorthand, left):
 
 
 def test_padding_shorthand_indents_the_text():
-    assert _text("padding: 0 0 0 4em") == "a\n    b"
+    # the default profile indents a div by two characters
+    assert _text("padding: 0 0 0 4em") == "  a\n    b"
 
 
 def test_padding_shorthand_removes_the_default_padding():
