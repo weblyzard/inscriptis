@@ -115,16 +115,9 @@ class Inscriptis:
             cur = state.tags[-1]
             cur.canvas.open_tag(cur)
 
-            text = tree.text
-            if text and tree.tag in ("pre", "listing"):
-                # HTML parsers drop a line break right after the opening tag, but lxml keeps it
-                text = text.removeprefix("\r").removeprefix("\n")
-            state.tags[-1].write(text)
-
-            for node in tree:
-                self._parse_html_tree(state, node)
             if cur.display != Display.none:
-                cur.write(tree.text)
+                # Do not write the first newline if the tag is preformatted (#168).
+                cur.write(tree.text.removeprefix("\n") if tree.tag in ("pre", "listing") and tree.text else tree.text)
                 for node in tree:
                     self._parse_html_tree(state, node)
 
