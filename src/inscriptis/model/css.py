@@ -155,6 +155,20 @@ class CssParse:
         html_element.margin_after = CssParse._get_em(value)
 
     @staticmethod
+    def attr_padding(value: str, html_element: HtmlElement):
+        """Apply the left padding of the `padding` shorthand.
+
+        The shorthand lists one to four lengths. A single one applies to all
+        sides, with two or three of them the second one is the left padding,
+        and with four it is the last one.
+        """
+        lengths = value.split()
+        if not lengths or len(lengths) > 4 or "(" in value:
+            return
+        left = lengths[3] if len(lengths) == 4 else lengths[min(1, len(lengths) - 1)]
+        html_element.padding_inline = CssParse._get_em(left)
+
+    @staticmethod
     def attr_padding_left(value: str, html_element: HtmlElement):
         """Apply the given left padding_inline."""
         html_element.padding_inline = CssParse._get_em(value)
