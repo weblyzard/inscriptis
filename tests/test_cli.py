@@ -259,19 +259,34 @@ def test_annotation_rules_are_read_as_utf8(tmp_path):
     """Test that annotation rules do not depend on the default encoding."""
     html_path = tmp_path / "page.html"
     html_path.write_text("<h1>Title</h1>", encoding="utf-8")
-    rules_path = tmp_path / "rules.json"
-    rules_path.write_text('{"h1": ["\u00c1rea"]}', encoding="utf-8")
 
-    # Run without UTF-8 as the default encoding, as is usual on Windows.
-    env = {**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"}
+    rules_path = tmp_path / "rules.json"
+    rules_path.write_text('{"h1": ["Área"]}', encoding="utf-8")
+
+    # Disable Python's UTF-8 mode and locale coercion. On Unix, LC_ALL=C
+    # ensures an ASCII default encoding. On Windows, the system ANSI
+    # code page is used.
+    env = {**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0", "PYTHONIOENCODING": "utf-8"}
+
     script = "from inscriptis.cli.inscript import cli; cli()"
+
     result = subprocess.run(  # noqa: S603
-        [sys.executable, "-c", script, str(html_path), "-r", str(rules_path), "-p", "surface"],
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(html_path),
+            "-r",
+            str(rules_path),
+            "-p",
+            "surface",
+        ],
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
 
     assert result.returncode == 0, result.stderr
-    assert loads(result.stdout)["surface"][0][0] == "\u00c1rea"
+    assert loads(result.stdout)["surface"][0][0] == "Área"
