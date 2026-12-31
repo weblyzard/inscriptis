@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from lxml.etree import Comment
+from lxml.etree import Comment, ProcessingInstruction
 
 from inscriptis.html_properties import Display
 from inscriptis.model.config import ParserConfig
@@ -129,7 +129,7 @@ class Inscriptis:
             # write the tail text to the element's container
             state.tags[-1].write(tree.tail)
 
-        elif tree.tag is Comment and tree.tail:
+        elif tree.tag in (Comment, ProcessingInstruction) and tree.tail:
             state.tags[-1].canvas.write(state.tags[-1], tree.tail)
 
         return state.canvas
