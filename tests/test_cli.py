@@ -101,7 +101,8 @@ def test_cli_url_user_agent(monkeypatch):
     monkeypatch.setattr("requests.get", mock_get)
     cli()
     assert mock_get.call_args.kwargs["headers"]["User-Agent"] == "MyBot/1.0"
-    
+
+
 @pytest.mark.parametrize(
     ("content_type", "head", "body", "page_encoding"),
     [
