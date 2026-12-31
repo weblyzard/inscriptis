@@ -7,6 +7,9 @@ from inscriptis.model.html_document_state import HtmlDocumentState
 UL_COUNTER = ("* ", "+ ", "o ", "- ")
 UL_COUNTER_LEN = len(UL_COUNTER)
 
+# Maximum number of digits for the value and start attributes of <li> and <ol> tags
+MAX_NUMER_LEN = 10
+
 
 def get_bullet(state: HtmlDocumentState) -> str:
     """Return the bullet that correspond to the given index."""
@@ -19,7 +22,7 @@ def li_start_handler(state: HtmlDocumentState, tag: dict) -> None:
     # Value can only used for numerical bullets.
     if "value" in tag and isinstance(bullet, int):
         with suppress(ValueError):
-            bullet = int(tag["value"].strip())
+            bullet = int(tag["value"]) if len(tag["value"]) <= MAX_NUMER_LEN else bullet
             state.li_counter[-1] = bullet
 
     if isinstance(bullet, int):
@@ -44,7 +47,7 @@ def ul_end_handler(state: HtmlDocumentState) -> None:
 def ol_start_handler(state: HtmlDocumentState, tag: dict) -> None:
     """Handle the <ol> tag."""
     try:
-        start = int(tag["start"])
+        start = int(tag["start"]) if len(tag["start"]) <= MAX_NUMER_LEN else 1
     except (KeyError, ValueError):
         start = 1
     state.li_counter.append(start)
