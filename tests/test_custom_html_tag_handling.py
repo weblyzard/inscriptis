@@ -3,6 +3,8 @@
 from lxml.html import fromstring
 
 from inscriptis import Inscriptis
+from inscriptis.css_profiles import CSS_PROFILES
+from inscriptis.html_properties import Display
 from inscriptis.model.config import ParserConfig
 from inscriptis.model.html_document_state import HtmlDocumentState
 from inscriptis.model.tag import CustomHtmlTagHandlerMapping
@@ -29,3 +31,36 @@ def test_custom_html_handler():
     assert inscriptis.get_text().strip() == "Welcome to **Chur**"
     # standard HTML handler
     assert Inscriptis(html_tree).get_text().strip() == "Welcome to Chur"
+
+
+def test_hidden_elements_do_not_run_custom_handlers():
+    calls = []
+
+    def start(state: HtmlDocumentState, _):
+        calls.append("start")
+
+    def end(state: HtmlDocumentState):
+        calls.append("end")
+
+    mapping = CustomHtmlTagHandlerMapping(start_tag_mapping={"b": start}, end_tag_mapping={"b": end})
+    html_tree = fromstring("<body>a<b hidden>X</b>b</body>")
+    config = ParserConfig(css=CSS_PROFILES["strict"], custom_html_tag_handler_mapping=mapping)
+    assert Inscriptis(html_tree, config).get_text() == "ab"
+    assert calls == []
+
+
+def test_handler_hiding_element_still_runs_matching_end_handler():
+    calls = []
+
+    def start(state: HtmlDocumentState, _):
+        calls.append("start")
+        state.tags[-1].display = Display.none
+
+    def end(state: HtmlDocumentState):
+        calls.append("end")
+
+    mapping = CustomHtmlTagHandlerMapping(start_tag_mapping={"b": start}, end_tag_mapping={"b": end})
+    html_tree = fromstring("<body>a<b>X<!-- -->Y<br>Z</b>b</body>")
+    config = ParserConfig(css=CSS_PROFILES["strict"], custom_html_tag_handler_mapping=mapping)
+    assert Inscriptis(html_tree, config).get_text() == "ab"
+    assert calls == ["start", "end"]

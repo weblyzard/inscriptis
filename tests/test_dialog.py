@@ -24,6 +24,11 @@ def test_closed_dialog_hides_styled_children():
     assert get_text(html, config) == "ab"
 
 
+def test_closed_dialog_hides_comments_and_line_breaks():
+    html = "<body>a<dialog>X<!-- -->Y<br>Z</dialog>b</body>"
+    assert get_text(html, config) == "ab"
+
+
 def test_open_attribute_is_boolean():
     html = '<body>a<dialog open="false">Sign in</dialog>b</body>'
     assert get_text(html, config) == "a\nSign in\nb"
