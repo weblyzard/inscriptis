@@ -30,8 +30,7 @@ class HtmlDocumentState:
         self.li_counter = []
         self.last_caption = None
 
-        # used if display_links is enabled
-        self.link_target = ""
+        self.link_targets: list[str] = []
 
     def apply_starttag_layout(self, tag, attrs):
         """Compute the layout of the tag.

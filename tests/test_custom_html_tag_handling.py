@@ -64,3 +64,12 @@ def test_handler_hiding_element_still_runs_matching_end_handler():
     config = ParserConfig(css=CSS_PROFILES["strict"], custom_html_tag_handler_mapping=mapping)
     assert Inscriptis(html_tree, config).get_text() == "ab"
     assert calls == ["start", "end"]
+
+
+def test_custom_anchor_start_with_default_end():
+    def start(state: HtmlDocumentState, _):
+        state.tags[-1].write("custom ")
+
+    mapping = CustomHtmlTagHandlerMapping(start_tag_mapping={"a": start}, end_tag_mapping={})
+    config = ParserConfig(css=CSS_PROFILES["strict"], display_links=True, custom_html_tag_handler_mapping=mapping)
+    assert Inscriptis(fromstring('<a href="target">text</a>'), config).get_text() == "custom text"
