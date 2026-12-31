@@ -628,6 +628,8 @@ If the fine-tuning options discussed above are not sufficient, you may even over
 
 In the example the standard HTML handlers for the ``a`` tag are overwritten with custom versions (i.e., ``my_handle_start_a`` and ``my_handle_end_a``).
 You may define custom handlers for any tag, regardless of whether it already exists in the standard mapping.
+Handlers are not called for elements hidden by the ``hidden`` attribute or ``display: none``, or for their descendants.
+If a start handler hides its element, its matching end handler still runs, but its descendants are skipped.
 
 Please refer to `custom-html-handling.py <https://github.com/weblyzard/inscriptis/blob/master/examples/custom-html-handling.py>`_ for a working example. 
 The standard HTML tag handlers can be found in the `inscriptis.model.tag <https://github.com/weblyzard/inscriptis/blob/master/src/inscriptis/model/tag>`_ package.

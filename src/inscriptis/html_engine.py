@@ -5,8 +5,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from lxml.etree import Comment
+from lxml.etree import Comment, ProcessingInstruction
 
+from inscriptis.html_properties import Display
 from inscriptis.model.config import ParserConfig
 from inscriptis.model.html_document_state import HtmlDocumentState
 from inscriptis.model.tag.a_tag import a_end_handler, a_start_handler
@@ -104,6 +105,10 @@ class Inscriptis:
         """
         if isinstance(tree.tag, str):
             state.apply_starttag_layout(tree.tag, tree.attrib)
+            if state.tags[-1].display == Display.none:
+                state.tags.pop()
+                state.tags[-1].write(tree.tail)
+                return state.canvas
 
             if handler := self.start_tag_handler_dict.get(tree.tag):
                 handler(state, tree.attrib)
@@ -118,6 +123,10 @@ class Inscriptis:
 
             for node in tree:
                 self._parse_html_tree(state, node)
+            if cur.display != Display.none:
+                cur.write(tree.text)
+                for node in tree:
+                    self._parse_html_tree(state, node)
 
             # handle the endtag
             if handler := self.end_tag_handler_dict.get(tree.tag):
@@ -128,7 +137,7 @@ class Inscriptis:
             # write the tail text to the element's container
             state.tags[-1].write(tree.tail)
 
-        elif tree.tag is Comment and tree.tail:
+        elif tree.tag in (Comment, ProcessingInstruction) and tree.tail:
             state.tags[-1].canvas.write(state.tags[-1], tree.tail)
 
         return state.canvas

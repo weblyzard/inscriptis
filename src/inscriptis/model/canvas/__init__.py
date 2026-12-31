@@ -98,7 +98,17 @@ class Canvas:
 
     def write(self, tag: HtmlElement, text: str, whitespace: WhiteSpace | None = None) -> None:
         """Write the given text to the current block."""
-        self.current_block.merge(text, whitespace or tag.whitespace or WhiteSpace.normal)
+        whitespace = whitespace or tag.whitespace or WhiteSpace.normal
+        if whitespace != WhiteSpace.pre_line:
+            self.current_block.merge(text, whitespace)
+            return
+
+        # WhiteSpace.pre_line handling
+        first_line, *lines = text.split("\n")
+        self.current_block.merge(first_line, WhiteSpace.normal)
+        for line in lines:
+            self.write_newline()
+            self.current_block.merge(line, WhiteSpace.normal)
 
     def close_tag(self, tag: HtmlElement) -> None:
         """Register that the given tag tag is closed.
