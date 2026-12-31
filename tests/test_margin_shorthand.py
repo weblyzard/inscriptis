@@ -37,4 +37,5 @@ def test_margin_shorthand_removes_the_default_margin():
 
 @pytest.mark.parametrize("value", ["", "1em 2em 3em 4em 5em", "calc(1em + 2em)"])
 def test_margin_shorthand_ignores_values_it_cannot_apply(value):
+    """Verify that invalid or unsupported CSS margin shorthand values are ignored."""
     assert _text(f"margin: {value}") == get_text("a<p>b</p>c")
