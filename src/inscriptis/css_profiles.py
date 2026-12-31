@@ -72,6 +72,9 @@ STRICT_CSS_PROFILE = {
     "menu": HtmlElement(display=Display.block),
     "dir": HtmlElement(display=Display.block),
     "hr": HtmlElement(display=Display.block),
+    # browsers put every option of a select box on its own line
+    "optgroup": HtmlElement(display=Display.block),
+    "option": HtmlElement(display=Display.block),
     "q": HtmlElement(prefix='"', suffix='"'),
     # Handling of <pre>
     "pre": HtmlElement(display=Display.block, whitespace=WhiteSpace.pre),
