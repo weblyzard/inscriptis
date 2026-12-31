@@ -3,7 +3,7 @@
 from bisect import bisect_left
 
 from inscriptis.annotation import Annotation
-from inscriptis.html_properties import Display, HorizontalAlignment, VerticalAlignment
+from inscriptis.html_properties import Display
 from inscriptis.model.canvas import Canvas
 from inscriptis.model.html_document_state import HtmlDocumentState
 from inscriptis.model.html_element import HtmlElement
@@ -13,17 +13,9 @@ from inscriptis.model.table import Table, TableCell
 def td_start_handler(state: HtmlDocumentState, attrs: dict) -> None:
     """Handle the <td> tag."""
     if state.current_table:
-        # open td tag
-        cell, row = state.tags[-1], state.tags[-2]
-        align, valign = cell.align, cell.valign
-        # a cell without its own alignment takes the one of its row
-        if row.tag == "tr":
-            if "align" not in attrs and align == HorizontalAlignment.left:
-                align = row.align
-            if "valign" not in attrs and valign == VerticalAlignment.middle:
-                valign = row.valign
-        table_cell = TableCell(align=align, valign=valign)
-        state.tags[-1].canvas = table_cell
+        cell = state.tags[-1]
+        table_cell = TableCell(align=cell.align, valign=cell.valign)
+        cell.canvas = table_cell
         state.current_table[-1].add_cell(table_cell)
 
 

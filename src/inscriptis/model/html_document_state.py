@@ -38,19 +38,21 @@ class HtmlDocumentState:
         Compute the style of the current :class:`HtmlElement`, based on
 
         1. the used :attr:`css`,
-        2. apply attributes and css with :meth:`~Attribute.apply_attributes`
-        3. add the `HtmlElement` to the list of open tags.
+        2. inherit table row alignment for cells,
+        3. apply attributes and css with :meth:`~Attribute.apply_attributes`,
+        4. add the `HtmlElement` to the list of open tags.
 
         Args:
           tag: the HTML start tag to process.
           attrs: a dictionary of HTML attributes and their respective values.
 
         """
-        # use the css to handle tags known to it :)
-        cur = self.tags[-1].get_refined_html_element(
-            self.apply_attributes(
-                attrs,
-                html_element=self.css.get(tag, DEFAULT_HTML_ELEMENT).__copy__().set_tag(tag),
-            ),
-        )
+        parent = self.tags[-1]
+        element = self.css.get(tag, DEFAULT_HTML_ELEMENT).__copy__().set_tag(tag)
+        if self.current_table and parent.tag == "tr" and tag in ("td", "th"):
+            element.align = parent.align
+            element.valign = parent.valign
+
+        element = self.apply_attributes(attrs, element)
+        cur = parent.get_refined_html_element(element)
         self.tags.append(cur)
