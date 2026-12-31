@@ -2,6 +2,9 @@
 Tests the Inscriptis CLI client.
 """
 
+import os
+import subprocess
+import sys
 from io import StringIO
 from json import loads
 from pathlib import Path
@@ -180,3 +183,25 @@ def test_missing_annotation_file(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert exit_info.value.code == -1
     assert captured.out.strip().startswith("ERROR: Cannot open annotation rule file")
+
+
+def test_annotation_rules_are_read_as_utf8(tmp_path):
+    """Test that annotation rules do not depend on the default encoding."""
+    html_path = tmp_path / "page.html"
+    html_path.write_text("<h1>Title</h1>", encoding="utf-8")
+    rules_path = tmp_path / "rules.json"
+    rules_path.write_text('{"h1": ["\u00c1rea"]}', encoding="utf-8")
+
+    # Run without UTF-8 as the default encoding, as is usual on Windows.
+    env = {**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"}
+    script = "from inscriptis.cli.inscript import cli; cli()"
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", script, str(html_path), "-r", str(rules_path), "-p", "surface"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert loads(result.stdout)["surface"][0][0] == "\u00c1rea"
