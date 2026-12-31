@@ -12,6 +12,8 @@ from inscriptis.model.canvas import Canvas
 from inscriptis.model.html_element import DEFAULT_HTML_ELEMENT
 
 if TYPE_CHECKING:
+    import lxml.html
+
     from inscriptis import ParserConfig
 
 
@@ -28,6 +30,8 @@ class HtmlDocumentState:
         self.tags = [self.css["body"].set_canvas(self.canvas)]
         self.current_table = []
         self.li_counter = []
+        self.li_reversed = []
+        self.current_element: lxml.html.HtmlElement | None = None
         self.last_caption = None
 
         # used if display_links is enabled
