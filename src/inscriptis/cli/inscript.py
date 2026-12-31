@@ -2,7 +2,10 @@
 """Inscriptis command line client."""
 
 import argparse
+import codecs
+import re
 import sys
+from email.message import Message
 from json import dumps, load
 from pathlib import Path
 
@@ -16,6 +19,100 @@ from inscriptis.model.config import DEFAULT_MAX_TABLE_OUTPUT_SIZE, ParserConfig
 DEFAULT_ENCODING = "utf8"
 DEFAULT_TIMEOUT = 5  # default timeout in seconds
 DEFAULT_USER_AGENT = f"Inscriptis/{__version__} (+https://inscriptis.readthedocs.io/)"
+
+
+# Charset declared in the HTML meta tag.
+META_SNIFF_BYTES = 8192
+
+RE_META_CHARSET = re.compile(
+    rb"<meta\b[^>]*?\bcharset\s*=\s*[\"']?\s*([a-z0-9._-]+)",
+    re.IGNORECASE,
+)
+
+
+def _valid_encoding(label):
+    if not isinstance(label, str):
+        return None
+
+    try:
+        return codecs.lookup(label.strip()).name
+    except (LookupError, TypeError):
+        return None
+
+
+def _header_encoding(response):
+    value = response.headers.get("Content-Type", "")
+
+    if not isinstance(value, str) or not value.strip():
+        return None
+
+    msg = Message()
+    msg["Content-Type"] = value
+
+    return _valid_encoding(msg.get_param("charset"))
+
+
+def _bom_encoding(content):
+    # UTF-32 must be checked before UTF-16.
+    if content.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        return "utf-32"
+    if content.startswith(codecs.BOM_UTF8):
+        return "utf-8-sig"
+    if content.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return "utf-16"
+
+    return None
+
+
+def _meta_encoding(content):
+    match = RE_META_CHARSET.search(content[:META_SNIFF_BYTES])
+    if not match:
+        return None
+
+    encoding = _valid_encoding(match.group(1).decode("ascii"))
+
+    # HTML meta declarations of UTF-16 are treated as UTF-8.
+    if encoding and encoding.startswith("utf-16"):
+        return "utf-8"
+
+    return encoding
+
+
+def decode_response(response: requests.Response) -> str:
+    """Decode an HTTP response using header, BOM, meta or fallback encoding.
+
+    Precedence:
+    1. Explicit, valid HTTP Content-Type charset.
+    2. Byte Order Mark.
+    3. HTML meta charset.
+    4. UTF-8.
+    5. Requests' fallback encoding (normally ISO-8859-1).
+    """
+    content = response.content
+    if not content:
+        return ""
+
+    # 1. Explicit HTTP charset takes precedence.
+    if encoding := _header_encoding(response):
+        return content.decode(encoding, errors="replace")
+
+    # 2. BOM.
+    if encoding := _bom_encoding(content):
+        return content.decode(encoding, errors="replace")
+
+    # 3. HTML meta charset.
+    if encoding := _meta_encoding(content):
+        return content.decode(encoding, errors="replace")
+
+    # 4. UTF-8.
+    try:
+        return content.decode(DEFAULT_ENCODING)
+    except UnicodeDecodeError:
+        pass
+
+    # 5. Requests' fallback encoding.
+    encoding = _valid_encoding(response.encoding) or DEFAULT_ENCODING
+    return content.decode(encoding, errors="replace")
 
 
 def get_postprocessor(name):
@@ -166,7 +263,7 @@ def get_html_content(url: str, timeout: int, encoding: str = "", user_agent: str
             "User-Agent": user_agent,
         }
         req = requests.get(url, timeout=timeout, headers=headers)
-        return req.content.decode(encoding or req.encoding or DEFAULT_ENCODING, errors="ignore")
+        return req.content.decode(encoding, errors="ignore") if encoding else decode_response(req)
     return ""
 
 
