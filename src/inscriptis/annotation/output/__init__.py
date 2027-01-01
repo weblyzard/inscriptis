@@ -45,3 +45,18 @@ class AnnotationProcessor:
 
         """
         raise NotImplementedError
+
+    @staticmethod
+    def _sort_labels(labels: list[tuple[int, int, str]]) -> list[tuple[int, int, str]]:
+        """Sort the labels such that enclosing annotations precede nested ones.
+
+        Args:
+            labels: the annotations as tuples of start index, end index and
+                    label. If multiple annotations cover the same text, later
+                    ones enclose earlier ones.
+
+        Returns:
+            The sorted list of annotations.
+
+        """
+        return sorted(labels, key=lambda label: (-label[0], label[1]))[::-1]

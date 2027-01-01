@@ -14,7 +14,7 @@ class XmlExtractor(AnnotationProcessor):
 
     def __call__(self, annotated_text: dict[str, Any], root_element="content"):
         tag_dict = defaultdict(list)
-        for start, end, tag in reversed(annotated_text["label"]):
+        for start, end, tag in self._sort_labels(annotated_text["label"]):
             # Tag names are obtained from the user provided annotation rules.
             tag_dict[start].append(f"<{tag}>")
             tag_dict[end].insert(0, f"</{tag}>")

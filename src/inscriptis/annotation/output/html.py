@@ -22,7 +22,7 @@ class HtmlExtractor(AnnotationProcessor):
     def __call__(self, annotated_text: dict[str, Any]) -> str:
         tag_dict = defaultdict(list)
 
-        for start, end, label in reversed(annotated_text["label"]):
+        for start, end, label in self._sort_labels(annotated_text["label"]):
             # Labels are obtained from the user provided annotation rules.
             tag_dict[start].append(f'<span class="{label}-label">{label}</span><span class="{label}">')
             tag_dict[end].insert(0, "</span>")

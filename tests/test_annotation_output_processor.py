@@ -6,10 +6,12 @@ Test the annotation output formatter.
 
 import pytest
 
+from inscriptis import get_annotated_text
 from inscriptis.annotation.output import AnnotationProcessor
 from inscriptis.annotation.output.html import HtmlExtractor
 from inscriptis.annotation.output.surface import SurfaceExtractor
 from inscriptis.annotation.output.xml import XmlExtractor
+from inscriptis.model.config import ParserConfig
 
 EXAMPLE_OUTPUT = {
     "text": "Chur\n\nChur is the capital and largest town of "
@@ -97,4 +99,24 @@ def test_html_annotator_trailing_newlines():
         "</pre>\n"
         "<pre>there</pre>\n"
         "<pre>end</pre></body></html>"
+    )
+
+
+def test_nested_annotations_in_document_order():
+    """The elements of a table are listed after the table, although they are nested within it."""
+    config = ParserConfig(annotation_rules={"table": ["table"], "th": ["heading"], "td": ["cell"], "b": ["bold"]})
+    html = "<table><tr><th>A</th><td><b>B</b></td></tr></table>"
+    annotated_text = get_annotated_text(html, config)
+
+    assert XmlExtractor()(annotated_text) == (
+        '<?xml version="1.0" encoding="UTF-8" ?>\n<content>\n'
+        "<table><heading>A</heading>  <cell><bold>B</bold></cell>\n</table>\n</content>"
+    )
+    assert HtmlExtractor()(annotated_text).split("</style>")[1] == (
+        "</head><body><pre>"
+        '<span class="table-label">table</span><span class="table">'
+        '<span class="heading-label">heading</span><span class="heading">A</span>  '
+        '<span class="cell-label">cell</span><span class="cell">'
+        '<span class="bold-label">bold</span><span class="bold">B</span></span>'
+        "</pre>\n<pre></span></pre></body></html>"
     )
