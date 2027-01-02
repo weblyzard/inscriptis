@@ -32,3 +32,8 @@ def test_open_attribute_is_boolean():
 def test_open_dialog_respects_hidden_style():
     html = '<body>a<dialog open style="display:none">Hidden</dialog>b</body>'
     assert get_text(html, config) == "ab"
+
+
+def test_closed_dialog_hides_table_and_br():
+    assert get_text("<body>a<dialog><table><tr><td>secret</td></tr></table></dialog>b</body>", config) == "ab"
+    assert get_text("<body>a<dialog>hello<br>world</dialog>b</body>", config) == "ab"

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from lxml.etree import Comment
 
+from inscriptis.html_properties import Display
 from inscriptis.model.config import ParserConfig
 from inscriptis.model.html_document_state import HtmlDocumentState
 from inscriptis.model.tag.a_tag import a_end_handler, a_start_handler
@@ -105,21 +106,25 @@ class Inscriptis:
         if isinstance(tree.tag, str):
             state.apply_starttag_layout(tree.tag, tree.attrib)
 
-            if handler := self.start_tag_handler_dict.get(tree.tag):
-                handler(state, tree.attrib)
-            cur = state.tags[-1]
-            cur.canvas.open_tag(cur)
+            # Skip Display.none elements before and after start handlers (e.g. <dialog>)
+            # so tag handlers cannot leak newlines, tables, or counters.
+            if state.tags[-1].display != Display.none:
+                if handler := self.start_tag_handler_dict.get(tree.tag):
+                    handler(state, tree.attrib)
+                cur = state.tags[-1]
+                if cur.display != Display.none:
+                    cur.canvas.open_tag(cur)
+                    cur.write(tree.text)
 
-            state.tags[-1].write(tree.text)
+                    for node in tree:
+                        self._parse_html_tree(state, node)
 
-            for node in tree:
-                self._parse_html_tree(state, node)
+                    # handle the endtag
+                    if handler := self.end_tag_handler_dict.get(tree.tag):
+                        handler(state)
+                    cur.canvas.close_tag(cur)
 
-            # handle the endtag
-            if handler := self.end_tag_handler_dict.get(tree.tag):
-                handler(state)
-            prev = state.tags.pop()
-            prev.canvas.close_tag(prev)
+            state.tags.pop()
 
             # write the tail text to the element's container
             state.tags[-1].write(tree.tail)
