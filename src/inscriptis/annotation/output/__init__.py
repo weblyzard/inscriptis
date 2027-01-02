@@ -23,6 +23,9 @@ Currently, Inscriptis supports the following built-in AnnotationProcessors:
  3. :class:`~inscriptis.annotation.output.surface.SurfaceExtractor` adds the
     key `surface` to the result dictionary which contains the surface forms
     of the extracted annotations.
+ 4. :class:`~inscriptis.annotation.output.markdown.MarkdownExtractor` wraps
+    configured annotation spans (``strong``/``bold``/``b`` by default) with
+    Markdown-style delimiters.
 
 """
 
