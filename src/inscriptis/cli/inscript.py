@@ -93,7 +93,7 @@ def parse_command_line() -> argparse.Namespace:
         "--postprocessor",
         type=get_postprocessor,
         default=lambda x: x,
-        help="Optional component for postprocessing the result (html, surface, xml). ",
+        help="Optional component for postprocessing the result (html, markdown, surface, xml). ",
     )
     parser.add_argument(
         "--indentation",
