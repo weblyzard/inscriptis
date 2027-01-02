@@ -75,7 +75,6 @@ STRICT_CSS_PROFILE = {
     # browsers put every option of a select box on its own line
     "optgroup": HtmlElement(display=Display.block),
     "option": HtmlElement(display=Display.block),
-    "q": HtmlElement(prefix='"', suffix='"'),
     # Handling of <pre>
     "pre": HtmlElement(display=Display.block, whitespace=WhiteSpace.pre),
     "xmp": HtmlElement(display=Display.block, whitespace=WhiteSpace.pre),

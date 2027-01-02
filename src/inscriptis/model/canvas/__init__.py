@@ -68,10 +68,14 @@ class Canvas:
 
         """
         if tag.annotation:
-            self._open_annotations[tag] = self.current_block.idx
+            self.open_annotation(tag)
 
         if tag.display == Display.block:
             self.open_block(tag)
+
+    def open_annotation(self, tag: HtmlElement) -> None:
+        """Register an annotated tag before writing its content."""
+        self._open_annotations.setdefault(tag, self.current_block.idx)
 
     def open_block(self, tag: HtmlElement) -> None:
         """Open an HTML block element."""
