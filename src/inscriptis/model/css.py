@@ -125,7 +125,7 @@ class CssParse:
         """Apply the given white-space value."""
         if value in ("normal", "nowrap"):
             html_element.whitespace = WhiteSpace.normal
-        elif value in ("pre", "pre-wrap"):
+        elif value in ("pre", "pre-wrap", "break-spaces"):
             html_element.whitespace = WhiteSpace.pre
         elif value == "pre-line":
             html_element.whitespace = WhiteSpace.pre_line
