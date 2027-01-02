@@ -72,7 +72,6 @@ STRICT_CSS_PROFILE = {
     "menu": HtmlElement(display=Display.block),
     "dir": HtmlElement(display=Display.block),
     "hr": HtmlElement(display=Display.block),
-    "q": HtmlElement(prefix='"', suffix='"'),
     # Handling of <pre>
     "pre": HtmlElement(display=Display.block, whitespace=WhiteSpace.pre),
     "xmp": HtmlElement(display=Display.block, whitespace=WhiteSpace.pre),

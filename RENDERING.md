@@ -7,6 +7,9 @@ The following page compares the HTML rendering obtained by
  to each other.
  
 Since inscriptis is often used for natural language processing, we do not insert any line breaks, unless they are explicitley requested in the HTML code (e.g. using `<p>`, `<br>`, etc.). 
+
+Inline `<q>` elements are surrounded by double quotation marks, including when
+they are empty. Custom start and end tag handlers can override these marks.
  
 ### Use cases
 

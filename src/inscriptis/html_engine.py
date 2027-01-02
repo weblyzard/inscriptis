@@ -21,6 +21,7 @@ from inscriptis.model.tag.list_tag import (
     ul_end_handler,
     ul_start_handler,
 )
+from inscriptis.model.tag.q_tag import q_end_handler, q_start_handler
 from inscriptis.model.tag.table_tag import (
     table_end_handler,
     table_start_handler,
@@ -76,6 +77,7 @@ class Inscriptis:
             "li": li_start_handler,
             "br": br_start_handler,
             "dialog": dialog_start_handler,
+            "q": q_start_handler,
             "a": a_start_handler if config.parse_a() else None,
             "img": img_start_handler if config.display_images else None,
         }
@@ -85,6 +87,7 @@ class Inscriptis:
             "ol": ol_end_handler,
             "td": td_end_handler,
             "th": td_end_handler,
+            "q": q_end_handler,
             "a": a_end_handler if config.parse_a() else None,
         }
 
